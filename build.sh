@@ -45,11 +45,28 @@ main() {
 
     info "3/4 patches"
     patch_port
+    if [ "${COSMICUI_CI_LOW_DISK:-0}" = 1 ]; then
+        # All patches have finished; no original rootfs is needed by repack.
+        case "$WORK_DIR" in "$ROOT_DIR/workspace") ;; *) die "unexpected CI workspace";; esac
+        for node in "$SOURCE" "$TARGET"; do
+            version_file="$WORK_DIR/firmwares/$node/firmware-version.txt"
+            if [ -s "$version_file" ]; then
+                cp "$version_file" "$PORT/$node-firmware-version.txt"
+            fi
+        done
+        sudo rm -rf -- "$WORK_DIR/firmwares/$SOURCE" "$WORK_DIR/firmwares/$TARGET"
+        df -h "$WORK_DIR"
+    fi
 
     info "4/4 repack"
     repack_img
 
     write_manifest
+    for node in "$SOURCE" "$TARGET"; do
+        if [ -s "$PORT/$node-firmware-version.txt" ]; then
+            printf '%s_firmware=%s\n' "$node" "$(cat "$PORT/$node-firmware-version.txt")" >> "$OUTPUT/build-info.txt"
+        fi
+    done
     info "done. images in $OUTPUT/super"
 }
 

@@ -17,6 +17,8 @@ download_fw() {
     samloader download -m "$MODEL" -r "$REGION" -v "$ver" -o "$FIRMWARE" \
         || die "download failed ($MODEL/$REGION, $ver)"
     [ -s "$FIRMWARE" ] || { rm -f "$FIRMWARE"; die "$FIRMWARE missing or empty"; }
+    unzip -tq "$FIRMWARE" >/dev/null || { rm -f "$FIRMWARE"; die "invalid downloaded ZIP"; }
+    printf '%s\n' "$ver" > "$NODE_DIR/firmware-version.txt"
 }
 
 unpack_fw() {
@@ -71,6 +73,7 @@ unpack_fw() {
     fi
 
     [ -f "$UNPACKED/super.img" ] || die "no super.img in $UNPACKED"
+    if [ "${COSMICUI_CI_LOW_DISK:-0}" = 1 ]; then rm -f -- "$FIRMWARE"; fi
     mkdir -p "$EXTRACTED"
 
     local raw="$UNPACKED/super.img.raw"
@@ -87,6 +90,7 @@ unpack_fw() {
     info "lpunpacking..."
     lpunpack "$raw" "$EXTRACTED" || { [ "$cleanup_raw" -eq 1 ] && rm -f "$raw"; die "lpunpack failed"; }
     [ "$cleanup_raw" -eq 1 ] && rm -f "$raw"
+    if [ "${COSMICUI_CI_LOW_DISK:-0}" = 1 ]; then rm -f -- "$UNPACKED/super.img"; fi
 
     local img
     rm -f "$EXTRACTED"/*_b.img
@@ -113,6 +117,7 @@ unpack_img() {
     local img name out cfg fails=0
     for img in "${imgs[@]}"; do
         name="${img##*/}"; name="${name%.img}"
+        if [ ! -s "$img" ]; then info "skipping empty partition $name"; continue; fi
         out="$ROOTFS/$name"
         case "$out" in "$ROOTFS"/*) ;; *) die "unexpected path: $out" ;; esac
         cfg="$METADATA/unified_config-$name"
@@ -129,10 +134,19 @@ unpack_img() {
         fi
 
         record_attrs "$out" "$cfg"
+        if [ "${COSMICUI_CI_LOW_DISK:-0}" = 1 ]; then rm -f -- "$img"; fi
         info "$name done"
     done
 
     [ "$fails" -eq 0 ] || die "$fails partition(s) failed"
 }
 
-prepare_firmware() { download_fw; unpack_fw; unpack_img; }
+prepare_firmware() {
+    download_fw
+    unpack_fw
+    unpack_img
+    if [ "${COSMICUI_CI_LOW_DISK:-0}" = 1 ]; then
+        rm -f -- "$FIRMWARE" "$UNPACKED/super.img" "$UNPACKED/super.img.raw"
+        df -h "$WORK_DIR"
+    fi
+}
