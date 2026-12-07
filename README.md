@@ -30,5 +30,5 @@ Fixed a device bug or added a target? Package it cleanly as a patch or target
 config and open a PR.
 
 ## Big thanks to:
-@DeathThoughts
-@fiqys
+**[DeathThoughts](https://github.com/DeathThought)**
+**[fiqys](https://github.com/fiqys)**
