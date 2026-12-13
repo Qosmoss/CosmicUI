@@ -1,0 +1,6 @@
+id=vbmeta-patch
+name=VBMeta patch
+version=1.3
+versionCode=3
+author=CosmicUI
+description=Disable AVB verification in vbmeta

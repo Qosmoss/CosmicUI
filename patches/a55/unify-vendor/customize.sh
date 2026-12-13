@@ -7,7 +7,7 @@
 # firmware and TEE trees live under /vendor/firmware and are bind-mounted by
 # init.a55x.unify.rc at early-init, keyed by ro.boot.em.model and
 # ro.boot.bootloader. Metadata for the new paths is merged from
-# unified_config-vendor by patch_port.sh.
+# unified_config-vendor by module_apply().
 
 PATCH_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 

@@ -1,0 +1,6 @@
+id=a55-camera-lib-fix
+name=A55 camera lib
+version=1.3
+versionCode=3
+author=CosmicUI
+description=Restore the donor camera lib in the stock vendor

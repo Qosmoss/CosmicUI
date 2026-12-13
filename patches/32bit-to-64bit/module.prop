@@ -1,0 +1,6 @@
+id=32bit-to-64bit
+name=64-bit only
+version=1.3
+versionCode=3
+author=CosmicUI
+description=Advertise arm64-v8a only in build.prop

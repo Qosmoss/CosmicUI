@@ -1,0 +1,6 @@
+id=product-overlays
+name=Product overlays
+version=1.3
+versionCode=3
+author=CosmicUI
+description=Rebuild the framework RRO with target overlay resources

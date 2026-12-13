@@ -27,8 +27,6 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 330
-    env:
-      COSMICUI_CI_LOW_DISK: '1'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -46,7 +44,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends curl lz4 unzip attr xxd android-sdk-libsparse-utils liblz4-1 liblzma5 libdeflate0 libselinux1 libuuid1 libzstd1
+          sudo apt-get install -y --no-install-recommends curl lz4 unzip attr xxd default-jdk-headless android-sdk-libsparse-utils liblz4-1 liblzma5 libdeflate0 libselinux1 libuuid1 libzstd1
           sudo apt-get clean
           cd "$RUNNER_TEMP"
           curl -fLsS --retry 4 https://deb.debian.org/debian/pool/main/e/erofs-utils/erofs-utils_1.8.6-1_amd64.deb -o erofs.deb
@@ -68,7 +66,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for tool in samloader curl lz4 unzip tar simg2img lpunpack fsck.erofs mkfs.erofs getfattr setfattr find awk tac sed sudo xxd file sha256sum; do
+          for tool in samloader curl lz4 unzip tar simg2img lpunpack fsck.erofs mkfs.erofs getfattr setfattr find awk tac sed sudo xxd file sha256sum java git xargs; do
             command -v "$tool" >/dev/null || { echo "::error::Missing $tool"; exit 1; }
           done
           samloader --version
@@ -89,6 +87,9 @@ jobs:
           sudo rm -rf "$testdir"
           bash -n build.sh
           for s in scripts/*.sh; do bash -n "$s"; done
+          bash -n tools/fetch.sh
+          bash ./build.sh --check a55 s23fe
+          tools/fetch.sh
           df -h .
       - name: Check workspace capacity
         if: github.event_name == 'workflow_dispatch' && !inputs.preflight_only

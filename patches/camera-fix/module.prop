@@ -1,0 +1,6 @@
+id=camera-fix
+name=Camera feature fix
+version=1.3
+versionCode=3
+author=CosmicUI
+description=Use the target's camera feature XML

@@ -1,0 +1,6 @@
+id=vndk
+name=VNDK
+version=1.3
+versionCode=3
+author=CosmicUI
+description=Use the target's VNDK APEX

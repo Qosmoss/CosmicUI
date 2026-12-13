@@ -1,6 +1,9 @@
 # Build outputs and working trees
 workspace/
 
+# Downloaded patch tools (manifest + README are tracked)
+tools/bin/
+
 # Scratch extraction of ROM images (not part of the engine)
 nothing/
 

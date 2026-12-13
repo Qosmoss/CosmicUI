@@ -1,0 +1,6 @@
+id=rom-branding
+name=ROM branding
+version=1.3
+versionCode=3
+author=CosmicUI
+description=Set the public build display id

@@ -1,0 +1,6 @@
+id=vintf
+name=VINTF
+version=1.3
+versionCode=3
+author=CosmicUI
+description=Use the target's VINTF manifest and compatibility matrix

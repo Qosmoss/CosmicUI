@@ -1,0 +1,6 @@
+id=vendor-replacement
+name=Vendor replacement
+version=1.3
+versionCode=3
+author=CosmicUI
+description=Replace the donor vendor partition with the target's

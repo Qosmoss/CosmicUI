@@ -1,0 +1,6 @@
+id=adblock-hosts
+name=Ad blocking hosts
+version=1.3
+versionCode=3
+author=CosmicUI
+description=Replace the system hosts file with the StevenBlack list
