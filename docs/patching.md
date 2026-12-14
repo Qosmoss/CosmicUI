@@ -1,13 +1,13 @@
 # writing patches
 
-A patch is a Magisk-style module that makes one change to the port tree. When
-you find a device bug while testing, the fix goes in a patch so the next
-rebuild stays clean and reproducible.
+A patch is a directory in `patches/<name>/` that makes one change to the port
+tree. When you find a device bug while testing, the fix goes in a patch so the
+next rebuild stays clean and reproducible.
 
 A patch dir can contain:
 
-    patches/<name>/module.prop          id/name/author/description (shown in logs)
-    patches/<name>/disable              skip this module
+    patches/<name>/patch.prop           id/name/author/description (shown in logs)
+    patches/<name>/disable              skip this patch
     patches/<name>/customize.sh         shell hook, sourced with set -e
     patches/<name>/system.prop          props for the system build.prop
     patches/<name>/product.prop         props for the product build.prop
@@ -18,14 +18,14 @@ A patch dir can contain:
     patches/<name>/smali/...            decoded APK/JAR patches
     patches/<name>/unified_config-<part>  extra metadata lines for a partition
 
-The module root mirrors `workspace/firmwares/<node>/rootfs/`. A file for
+The patch root mirrors `workspace/firmwares/<node>/rootfs/`. A file for
 `/system/system/framework/services.jar` lives at
 `patches/<name>/system/system/framework/services.jar`; a product app lives at
 `patches/<name>/product/app/...`. For each patch, partitions are discovered
-from the top-level directories currently in the port, and only matching module
+from the top-level directories currently in the port, and only matching patch
 directories are merged. Any partition name works without a hardcoded list.
 Files are merged, not replacing the whole partition. Metadata is recorded for
-everything copied, and a file the module replaces keeps its existing owner and
+everything copied, and a file the patch replaces keeps its existing owner and
 label. Directories that don't match a port partition (`files/`, `a55/`,
 `A556B/`, ...) are private to the patch; `smali/` is reserved for diffs.
 
@@ -35,10 +35,10 @@ metadata. Because partitions are re-discovered for every patch, later patches
 can use `<partition>/...` normally.
 
 Keep assets that `customize.sh` installs conditionally or transforms in a
-non-partition directory (for example `files/`). For a partition not in the
-known defaults, provide a `unified_config-<partition>` file with
-labels/ownership if the defaults are not right; `*.prop` files for it look for
-`<partition>/build.prop` and `<partition>/etc/build.prop`.
+non-partition directory (for example `files/`). When uid/gid 0, no SELinux
+label, or no caps is wrong for a path, add it to
+`unified_config-<partition>`. `*.prop` files find the partition's build.prop
+automatically.
 
 Shared patches live at the top level, device-specific ones under patches/<device>/.
 You declare a patch in the base config (target/<dev>/<base>.sh) in apply order:
@@ -51,10 +51,10 @@ disk is a hard error.
 
 ## apply order
 
-For each module, `module_apply()` in `scripts/patch.sh`:
+For each patch, `apply_patch()` in `scripts/patch.sh`:
 
-1. skips the module if `disable` exists;
-2. copies every top-level module directory that matches a partition in the
+1. skips the patch if `disable` exists;
+2. copies every top-level patch directory that matches a partition in the
    port and records metadata (uid/gid/mode/SELinux) for every path;
 3. merges every `unified_config-*` in the dir (last line per path wins);
 4. applies `*.prop` files through `set_prop` (`key=value`; an empty value writes
@@ -65,7 +65,7 @@ For each module, `module_apply()` in `scripts/patch.sh`:
 Inside `customize.sh` you have: PATCH_DIR, ROOT_DIR, WORK_DIR, OUTPUT, PORT,
 PORT_ROOTFS, PORT_METADATA, SOURCE_*, TARGET_*, MODEL, REGION, VERSION,
 ROM_NAME, ROM_VERSION, and the helpers from common.sh, apk.sh and patch.sh
-(info/warn/die, merge_metadata, set_prop, ff_set/ff_del, apk_decode,
+(info/warn/die, merge_metadata, set_prop, build_prop_path, apk_decode,
 apk_build, smali_patch).
 
 Conventions: use sudo for anything under PORT_ROOTFS (it's root-owned),
@@ -87,11 +87,12 @@ uid/gid are numbers, never names. selinux is the label text as-is
 caps through xxd + setfattr, so they land byte-exact.
 
 The partition is the file suffix (unified_config-vendor feeds vendor.img).
-repack applies these before mkfs.erofs, so anything you add needs an entry
-or it gets default labels. Lines for paths that don't exist on disk are
-skipped, so deleting a file never needs pruning.
+repack applies these before mkfs.erofs. New paths copied from a patch default
+to uid/gid 0, no SELinux label, and caps 0x0; add an entry when the device
+needs something else. Lines for paths that don't exist on disk are skipped, so
+deleting a file never needs pruning.
 
-A module's own `unified_config-*` overrides the automatic defaults, which is
+A patch's own `unified_config-*` overrides the automatic metadata, which is
 useful for labels like `vendor_fw_file` or `tee_file`.
 
 ## fixing an APK or JAR
@@ -129,14 +130,14 @@ The method is the text after `.method` up to the return type, for example:
     smali_patch system/system/framework/services.jar \
         smali/com/android/server/foo/Bar.smali return "isAllowed()Z" true
 
-For a larger edit, put the diff in the module's `smali/` tree:
+For a larger edit, put the diff in the patch's `smali/` tree:
 
     cd /tmp/dec
     git init -q && git add -A && git commit -qm base
     # edit smali/...
     git diff --binary > /path/to/patches/<name>/smali/system/system/framework/services.jar/fix.patch
 
-`module_apply()` applies every `*.patch` under `smali/<rootfs-path>/` and
+`apply_patch()` applies every `*.patch` under `smali/<rootfs-path>/` and
 rebuilds the file.
 
 A rebuilt APK is signed with a local debug key and loses the OEM signature;

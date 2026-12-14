@@ -36,7 +36,7 @@ info "2/4 target ($TARGET)"
 fetch_firmware "$TARGET_CFG" "$TARGET"
 
 info "3/4 patches"
-patch_apply
+apply_patches
 
 info "4/4 repack"
 repack_img

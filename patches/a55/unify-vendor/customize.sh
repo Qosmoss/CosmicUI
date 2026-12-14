@@ -6,8 +6,8 @@
 # The shared vendor ships the B blobs as the base, while the per-variant
 # firmware and TEE trees live under /vendor/firmware and are bind-mounted by
 # init.a55x.unify.rc at early-init, keyed by ro.boot.em.model and
-# ro.boot.bootloader. Metadata for the new paths is merged from
-# unified_config-vendor by module_apply().
+# ro.boot.bootloader. Metadata for the new paths is written into
+# unified_config-vendor below.
 
 # Both variants are baked into the patch, so the built vendor is identical no
 # matter which variant's firmware is the build source.

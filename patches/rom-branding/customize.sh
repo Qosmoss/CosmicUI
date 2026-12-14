@@ -7,7 +7,7 @@ case "$NEW_ID" in
     *$'\n'*|*$'\r'*) die "rom-branding: invalid multiline name" ;;
 esac
 
-module_build_prop system >/dev/null \
+build_prop_path system >/dev/null \
     || die "rom-branding: system build.prop not found"
 set_prop system ro.build.display.id "$NEW_ID"
 

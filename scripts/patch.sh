@@ -1,9 +1,9 @@
 #!/bin/bash
-# Patch stage: copy the donor into $PORT, then apply each declared module.
+# Patch stage: copy the donor into $PORT, then apply each declared patch.
 #
-# A module is a Magisk-style directory in patches/<name>/:
-#   module.prop            id/name/version/author/description (for the log)
-#   disable                present => skip the module
+# A patch is a directory in patches/<name>/:
+#   patch.prop             id/name/version/author/description (for the log)
+#   disable                present => skip the patch
 #   customize.sh           shell hook, sourced with set -e
 #   <partition>/...        files merged when that partition exists in the port
 #   <partition>.prop       key=value edits to that partition's build.prop
@@ -11,31 +11,20 @@
 #   unified_config-<part>  explicit metadata (overrides generated defaults)
 
 # --------------------------------------------------------------------------
-# Module helpers
+# Patch helpers
 # --------------------------------------------------------------------------
 
-module_build_prop() {
-    local part="$1" f
-    local -a candidates
-
-    case "$part" in
-        system)      candidates=(system/system/build.prop system/build.prop) ;;
-        system_ext)  candidates=(system_ext/etc/build.prop system_ext/build.prop
-                                 system/system/system_ext/etc/build.prop) ;;
-        product)     candidates=(product/etc/build.prop product/build.prop) ;;
-        vendor)      candidates=(vendor/build.prop vendor/etc/build.prop) ;;
-        odm)         candidates=(odm/etc/build.prop odm/build.prop) ;;
-        vendor_dlkm) candidates=(vendor_dlkm/etc/build.prop vendor_dlkm/build.prop) ;;
-        system_dlkm) candidates=(system_dlkm/etc/build.prop system_dlkm/build.prop) ;;
-        odm_dlkm)    candidates=(odm_dlkm/etc/build.prop odm_dlkm/build.prop) ;;
-        *)           candidates=("$part/build.prop" "$part/etc/build.prop") ;;
-    esac
-
-    for f in "${candidates[@]}"; do
-        if sudo test -f "$PORT_ROOTFS/$f"; then
-            printf '%s\n' "$PORT_ROOTFS/$f"
-            return 0
-        fi
+# build_prop_path <partition>; print the first build.prop found in the port
+build_prop_path() {
+    local part="$1" prefix sub path
+    for prefix in "$part" "system/$part" "system/system/$part"; do
+        for sub in "" "/etc"; do
+            path="$PORT_ROOTFS/$prefix$sub/build.prop"
+            if sudo test -f "$path"; then
+                printf '%s\n' "$path"
+                return 0
+            fi
+        done
     done
     return 1
 }
@@ -45,7 +34,7 @@ set_prop() {
     local part="$1" key="$2" value="$3" file tmp
     local delete=0
 
-    file="$(module_build_prop "$part")" \
+    file="$(build_prop_path "$part")" \
         || { warn "prop [$part]: no build.prop, skipping $key"; return 0; }
 
     case "$value" in
@@ -67,45 +56,8 @@ set_prop() {
     rm -f "$tmp"
 }
 
-# default gid for a partition tree
-module_gid() {
-    case "$1" in
-        vendor) printf '2000' ;;
-        *)      printf '0' ;;
-    esac
-}
-
-# default SELinux label for a path copied from a module tree
-module_ctx() {
-    local part="$1" rel="$2" top="${2%%/*}"
-
-    case "$part" in
-        system|system_ext|product)
-            printf 'u:object_r:system_file:s0'
-            ;;
-        system_dlkm)
-            printf 'u:object_r:system_dlkm_file:s0'
-            ;;
-        vendor|odm|vendor_dlkm)
-            case "$top" in
-                etc)      printf 'u:object_r:vendor_configs_file:s0' ;;
-                firmware) printf 'u:object_r:vendor_fw_file:s0' ;;
-                overlay)  printf 'u:object_r:vendor_overlay_file:s0' ;;
-                apex)     printf 'u:object_r:vendor_apex_file:s0' ;;
-                app)      printf 'u:object_r:vendor_app_file:s0' ;;
-                *)        printf 'u:object_r:vendor_file:s0' ;;
-            esac
-            ;;
-        *)
-            # Unknown partition: use a common label; override it with the
-            # module's unified_config-<partition> when the device differs.
-            printf 'u:object_r:system_file:s0'
-            ;;
-    esac
-}
-
 # copy <partition>/ into the port and record metadata
-module_copy_tree() {
+copy_partition_tree() {
     local part="$1" dir="$2"
     local src="$dir/$part" dst="$PORT_ROOTFS/$part"
     local cfg="$PORT_METADATA/unified_config-$part"
@@ -115,8 +67,9 @@ module_copy_tree() {
     sudo mkdir -p "$dst"
     sudo cp -a "$src/." "$dst/"
 
-    # Reuse the existing owner/label for files the module replaces, and apply
-    # defaults only to paths that are not already in the partition config.
+    # Reuse existing owner/label/caps for files the patch replaces. New paths
+    # default to root:root with no label; list them in unified_config-<part>
+    # when the device needs something else.
     [ -f "$cfg" ] || : > "$cfg"
     local -A have=()
     local p uid gid mode ctx caps
@@ -124,8 +77,7 @@ module_copy_tree() {
         [ -n "$p" ] && have["$p"]="$uid|$gid|$ctx|$caps"
     done < "$cfg"
 
-    local rel type key default_gid tmp
-    default_gid="$(module_gid "$part")"
+    local rel type key tmp
     tmp="$(mktemp)"
     while IFS='|' read -r rel mode type; do
         [ -n "$rel" ] || continue
@@ -135,8 +87,7 @@ module_copy_tree() {
         if [ -n "${have[$key]+x}" ]; then
             IFS='|' read -r uid gid ctx caps <<< "${have[$key]}"
         else
-            uid=0; gid="$default_gid"; caps="0x0"
-            ctx="$(module_ctx "$part" "$rel")"
+            uid=0; gid=0; ctx=""; caps="0x0"
         fi
 
         sudo chown -h "$uid:$gid" "$dst/$rel"
@@ -147,20 +98,20 @@ module_copy_tree() {
     rm -f "$tmp"
 }
 
-module_apply_props() {
+patch_apply_props() {
     local dir="$1" f part line key value
 
     for f in "$dir"/*.prop; do
         [ -f "$f" ] || continue
         part="${f##*/}"; part="${part%.prop}"
-        [ "$part" = module ] && continue
+        [ "$part" = patch ] && continue
 
         while IFS= read -r line || [ -n "$line" ]; do
             case "$line" in ''|'#'*) continue ;; esac
             key="${line%%=*}"
             value="${line#*=}"
             if [ "$key" = "$line" ]; then
-                warn "module: malformed prop line in ${f##*/}: $line"
+                warn "patch: malformed prop line in ${f##*/}: $line"
                 continue
             fi
             set_prop "$part" "$key" "$value"
@@ -168,7 +119,7 @@ module_apply_props() {
     done
 }
 
-module_apply_smali() {
+patch_apply_smali() {
     local dir="$1" root="$dir/smali" target rel patch
     local -a patches
     [ -d "$root" ] || return 0
@@ -192,46 +143,11 @@ module_apply_smali() {
 }
 
 # --------------------------------------------------------------------------
-# Helpers available to customize.sh
-# --------------------------------------------------------------------------
-
-TARGET_XML_PATH="${TARGET_XML_PATH:-/system/system/etc/floating_feature.xml}"
-
-# floating_feature.xml is only present after the donor is copied, so resolve
-# it when called instead of at source time.
-_ff_file() {
-    local file="$PORT_ROOTFS$TARGET_XML_PATH"
-    [ -f "$file" ] || { warn "floating-features: $file not found"; return 1; }
-    printf '%s\n' "$file"
-}
-
-_ff_esc() {
-    printf '%s' "$1" | sed -e 's/[&\\|]/\\&/g'
-}
-
-# ff_set <tag> <value>
-ff_set() {
-    local file tag="$1" val
-    file="$(_ff_file)" || return 0
-    val="$(_ff_esc "$2")"
-    sudo sed -i -E "s|(<${tag}>)[^<]*(</${tag}>)|\1${val}\2|g" "$file"
-    info "ff: set $tag"
-}
-
-# ff_del <tag>
-ff_del() {
-    local file tag="$1"
-    file="$(_ff_file)" || return 0
-    sudo sed -i -E "/<${tag}>/d" "$file"
-    info "ff: del $tag"
-}
-
-# --------------------------------------------------------------------------
 # Entry point
 # --------------------------------------------------------------------------
 
-# module_apply <name> <dir>
-module_apply() {
+# apply_patch <name> <dir>; apply one patch
+apply_patch() {
     local name="$1" dir="$2"
     [ -d "$dir" ] || die "patch '$name' not found"
 
@@ -241,13 +157,13 @@ module_apply() {
     fi
 
     local label="$name" part cfg PATCH_DIR
-    if [ -f "$dir/module.prop" ]; then
-        label="$(sed -n 's/^name=//p' "$dir/module.prop" | head -n1)"
+    if [ -f "$dir/patch.prop" ]; then
+        label="$(sed -n 's/^name=//p' "$dir/patch.prop" | head -n1)"
         [ -n "$label" ] || label="$name"
     fi
     info "patch: $name ($label)"
 
-    # Discover partitions from the port for every module, so a partition
+    # Discover partitions from the port for every patch, so a partition
     # created by an earlier patch is picked up by later patches.
     local port_part
     for port_part in "$PORT_ROOTFS"/*/; do
@@ -255,7 +171,7 @@ module_apply() {
         part="${port_part%/}"; part="${part##*/}"
         [ "$part" = smali ] && continue
         [ -d "$dir/$part" ] || continue
-        module_copy_tree "$part" "$dir"
+        copy_partition_tree "$part" "$dir"
     done
 
     for cfg in "$dir"/unified_config-*; do
@@ -263,18 +179,18 @@ module_apply() {
         merge_metadata "$PORT_METADATA/${cfg##*/}" "$cfg"
     done
 
-    module_apply_props "$dir"
+    patch_apply_props "$dir"
 
     if [ -f "$dir/customize.sh" ]; then
         PATCH_DIR="$dir"
         ( set -e; source "$dir/customize.sh" ) || return 1
     fi
 
-    module_apply_smali "$dir"
+    patch_apply_smali "$dir"
 }
 
 # copy the donor into $PORT, then apply each declared patch in order
-patch_apply() {
+apply_patches() {
     case "$PORT" in "$WORK_DIR"/port) ;; *) die "unexpected PORT: $PORT" ;; esac
 
     info "wiping $PORT"
@@ -300,7 +216,7 @@ patch_apply() {
 
     local patch
     for patch in "${PATCHES[@]}"; do
-        module_apply "$patch" "$ROOT_DIR/patches/$patch" \
+        apply_patch "$patch" "$ROOT_DIR/patches/$patch" \
             || die "patch '$patch' failed"
     done
 
