@@ -32,7 +32,7 @@ merge_metadata() {
     for f in "$@"; do [ -f "$f" ] && srcs+=("$f"); done
 
     local tmp; tmp="$(mktemp)"
-    tac "${srcs[@]}" | awk -F'|' '!seen[$1]++' | tac > "$tmp"
+    cat "${srcs[@]}" | tac | awk -F'|' '!seen[$1]++' | tac > "$tmp"
     mv -f "$tmp" "$port"
 }
 

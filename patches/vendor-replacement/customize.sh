@@ -6,7 +6,7 @@ STOCK_CFG="$TARGET_METADATA/unified_config-vendor"
 PORT_CFG="$PORT_METADATA/unified_config-vendor"
 
 if [ -f "$STOCK_CFG" ] && [ -f "$PORT_CFG" ]; then
-    info "Using target vendor metadata"
+    info "vendor-replacement: using target vendor metadata"
     cp -- "$STOCK_CFG" "$PORT_CFG"
 else
     warn "vendor-replacement: metadata missing ($STOCK_CFG or $PORT_CFG)"
@@ -22,8 +22,8 @@ if [ ! -d "$STOCK_TARGET_DIR" ]; then
 fi
 
 if [ -d "$PORT_TARGET_DIR" ]; then
-    info "Removing donor vendor files"
+    info "vendor-replacement: removing donor vendor files"
     sudo rm -rf "$PORT_TARGET_DIR"
 fi
-info "Copying target vendor files"
+info "vendor-replacement: copying target vendor files"
 sudo cp -a "$STOCK_TARGET_DIR" "$PORT_TARGET_DIR"

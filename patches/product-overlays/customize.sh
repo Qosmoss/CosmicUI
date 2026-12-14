@@ -5,7 +5,7 @@
 # with patches/product-overlays/<target>/ and the APK is rebuilt and signed.
 # resources.arsc is compiled, so it cannot be edited in place.
 
-OVERLAY="$ROOT_DIR/patches/product-overlays/$TARGET"
+OVERLAY="$PATCH_DIR/$TARGET"
 WORK="$WORK_DIR/apktool/product-overlays"
 
 shopt -s nullglob
@@ -24,4 +24,4 @@ cp -a "$OVERLAY" "$WORK/rro/res"
 apk_build "$WORK/rro" "$WORK/rro.apk"
 sudo cp -f "$WORK/rro.apk" "${rros[0]}"
 
-echo "product-overlays: rebuilt ${rros[0]##*/}"
+info "product-overlays: rebuilt ${rros[0]##*/}"

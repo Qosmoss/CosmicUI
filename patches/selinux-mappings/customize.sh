@@ -24,10 +24,10 @@ if [ ! -d "$STOCK_MAPPING" ]; then
 fi
 
 if [ -d "$PORT_MAPPING" ]; then
-    info "Removing donor mapping files"
+    info "selinux-mappings: removing donor mapping files"
     sudo rm -rf "$PORT_MAPPING"
 fi
-info "Copying target mapping files"
+info "selinux-mappings: copying target mapping files"
 sudo mkdir -p "$(dirname "$PORT_MAPPING")"
 sudo cp -a "$STOCK_MAPPING" "$PORT_MAPPING"
 
@@ -43,11 +43,11 @@ if [ -f "$STOCK_CFG" ] && [ -f "$PORT_CFG" ]; then
 
     if [ -s "$TMP_STOCK_LINES" ]; then
         merge_metadata "$PORT_CFG" "$TMP_STOCK_LINES"
-        info "Synced SELinux mapping metadata"
+        info "selinux-mappings: synced target metadata"
     else
-        warn "No mapping entries found in target metadata ($STOCK_CFG)"
+        warn "selinux-mappings: no mapping entries in target metadata ($STOCK_CFG)"
     fi
     rm -f "$TMP_STOCK_LINES"
 else
-    warn "Metadata missing ($STOCK_CFG or $PORT_CFG) — permissions/contexts may be wrong"
+    warn "selinux-mappings: metadata missing ($STOCK_CFG or $PORT_CFG); labels may be wrong"
 fi

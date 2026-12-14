@@ -13,15 +13,13 @@ ORIG_VBMETA="$TARGET_UNPACKED/vbmeta.img"
 PATCHED_VBMETA="$PORT/vbmeta_patched.img"
 
 if [ ! -f "$ORIG_VBMETA" ]; then
-    echo "vbmeta-patch: $ORIG_VBMETA not found — skipping"
+    warn "vbmeta-patch: $ORIG_VBMETA not found, skipping"
     return 0
 fi
 
 cp -- "$ORIG_VBMETA" "$PATCHED_VBMETA"
-if printf '\x03' | dd of="$PATCHED_VBMETA" bs=1 seek=123 count=1 conv=notrunc status=none; then
-    echo "vbmeta-patch: patched vbmeta (flags -> 0x03) $PATCHED_VBMETA"
-else
-    echo "vbmeta-patch: dd failed" >&2
+if ! printf '\x03' | dd of="$PATCHED_VBMETA" bs=1 seek=123 count=1 conv=notrunc status=none; then
     rm -f "$PATCHED_VBMETA"
-    return 1
+    die "vbmeta-patch: dd failed"
 fi
+info "vbmeta-patch: patched vbmeta (flags -> 0x03) $PATCHED_VBMETA"

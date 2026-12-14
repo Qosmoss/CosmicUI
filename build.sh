@@ -27,7 +27,7 @@ source ./scripts/repack_img.sh
 
 # fail fast before starting any work
 require_cmds samloader curl lz4 unzip tar simg2img lpunpack fsck.erofs mkfs.erofs \
-    getfattr setfattr find awk tac sed sudo xxd java
+    getfattr setfattr find awk tac sed sudo xxd file java
 
 info "1/4 donor ($SOURCE)"
 fetch_firmware "$BASE_CFG" "$SOURCE"

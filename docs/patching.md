@@ -13,16 +13,32 @@ A patch dir can contain:
     patches/<name>/product.prop         props for the product build.prop
     patches/<name>/vendor.prop          ...same for odm, vendor_dlkm, system_dlkm
     patches/<name>/system_ext.prop      ...and the other partitions
-    patches/<name>/system/...           files copied into the port
+    patches/<name>/<partition>/...      files merged into that port partition
+    patches/<name>/files/...            private assets for customize.sh
     patches/<name>/smali/...            decoded APK/JAR patches
-    patches/<name>/unified_config-p     extra metadata lines for partition p
+    patches/<name>/unified_config-<part>  extra metadata lines for a partition
 
-Partition trees mirror `workspace/firmwares/<node>/rootfs/`. A file for
+The module root mirrors `workspace/firmwares/<node>/rootfs/`. A file for
 `/system/system/framework/services.jar` lives at
 `patches/<name>/system/system/framework/services.jar`; a product app lives at
-`patches/<name>/product/app/...`. Files are merged, not replacing the whole
-partition. Metadata is recorded for everything copied, and a file the module
-replaces keeps its existing owner and label.
+`patches/<name>/product/app/...`. For each patch, partitions are discovered
+from the top-level directories currently in the port, and only matching module
+directories are merged. Any partition name works without a hardcoded list.
+Files are merged, not replacing the whole partition. Metadata is recorded for
+everything copied, and a file the module replaces keeps its existing owner and
+label. Directories that don't match a port partition (`files/`, `a55/`,
+`A556B/`, ...) are private to the patch; `smali/` is reserved for diffs.
+
+If a patch introduces a new partition, create it in `customize.sh` (under
+`$PORT_ROOTFS`) and provide a `unified_config-<partition>` file for its
+metadata. Because partitions are re-discovered for every patch, later patches
+can use `<partition>/...` normally.
+
+Keep assets that `customize.sh` installs conditionally or transforms in a
+non-partition directory (for example `files/`). For a partition not in the
+known defaults, provide a `unified_config-<partition>` file with
+labels/ownership if the defaults are not right; `*.prop` files for it look for
+`<partition>/build.prop` and `<partition>/etc/build.prop`.
 
 Shared patches live at the top level, device-specific ones under patches/<device>/.
 You declare a patch in the base config (target/<dev>/<base>.sh) in apply order:
@@ -38,16 +54,15 @@ disk is a hard error.
 For each module, `module_apply()` in `scripts/patch.sh`:
 
 1. skips the module if `disable` exists;
-2. copies `system/`, `system_ext/`, `product/`, `vendor/`, `odm/`,
-   `vendor_dlkm/`, `system_dlkm/`, `odm_dlkm/` into the port and records
-   metadata (uid/gid/mode/SELinux) for every path, unless `customize.sh`
-   contains a `SKIPUNZIP=1` line;
+2. copies every top-level module directory that matches a partition in the
+   port and records metadata (uid/gid/mode/SELinux) for every path;
 3. merges every `unified_config-*` in the dir (last line per path wins);
-4. applies `*.prop` files through `set_prop`;
+4. applies `*.prop` files through `set_prop` (`key=value`; an empty value writes
+   `key=` and a value of `-d` removes the key);
 5. sources `customize.sh` in a subshell with `set -e`;
 6. applies `smali/` patches.
 
-Inside `customize.sh` you have: ROOT_DIR, WORK_DIR, OUTPUT, PORT,
+Inside `customize.sh` you have: PATCH_DIR, ROOT_DIR, WORK_DIR, OUTPUT, PORT,
 PORT_ROOTFS, PORT_METADATA, SOURCE_*, TARGET_*, MODEL, REGION, VERSION,
 ROM_NAME, ROM_VERSION, and the helpers from common.sh, apk.sh and patch.sh
 (info/warn/die, merge_metadata, set_prop, ff_set/ff_del, apk_decode,

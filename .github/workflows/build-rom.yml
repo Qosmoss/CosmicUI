@@ -66,7 +66,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for tool in samloader curl lz4 unzip tar simg2img lpunpack fsck.erofs mkfs.erofs getfattr setfattr find awk tac sed sudo xxd file java git xargs; do
+          for tool in samloader curl lz4 unzip tar simg2img lpunpack fsck.erofs mkfs.erofs getfattr setfattr find awk tac sed sudo xxd file java git; do
             command -v "$tool" >/dev/null || { echo "::error::Missing $tool"; exit 1; }
           done
           samloader --version

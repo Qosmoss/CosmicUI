@@ -12,8 +12,8 @@ if [ ! -d "$STOCK_TARGET_DIR" ]; then
 fi
 
 if [ -d "$PORT_TARGET_DIR" ]; then
-    info "Removing donor apex files"
+    info "vndk: removing donor apex files"
     sudo rm -rf "$PORT_TARGET_DIR"
 fi
-info "Copying target apex files"
+info "vndk: copying target apex files"
 sudo cp -a "$STOCK_TARGET_DIR" "$PORT_TARGET_DIR"

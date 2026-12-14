@@ -13,6 +13,6 @@ fi
 if [ -f "$PORT_TARGET_DIR" ]; then
     sudo rm -f "$PORT_TARGET_DIR"
 fi
-info "Copying target camera feature XML"
+info "camera-fix: copying target camera feature XML"
 sudo mkdir -p "$(dirname "$PORT_TARGET_DIR")"
 sudo cp -a "$STOCK_TARGET_DIR" "$PORT_TARGET_DIR"

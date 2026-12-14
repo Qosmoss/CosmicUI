@@ -5,7 +5,7 @@ For writing patches see patching.md.
 
 Dependencies (build.sh checks them all up front and fails fast):
 samloader, curl, lz4, unzip, tar, simg2img, lpunpack, fsck.erofs,
-mkfs.erofs, getfattr, setfattr, find, awk, tac, sed, sudo, xxd, java.
+mkfs.erofs, getfattr, setfattr, find, awk, tac, sed, sudo, xxd, file, java.
 
 apktool and Uber APK Signer are downloaded into `tools/` the first time an
 APK/JAR patch runs. Install a JDK if `java` is missing.
@@ -25,7 +25,7 @@ Steps:
        MODEL="SM-S711B"
        REGION="EUX"
        VERSION=""
-       PATCHES=("vendor-replacement" "selinux-mappings" ... "camera-secure-heap")
+       PATCHES=("vendor-replacement" "selinux-mappings" ... "camera-fix")
 
 5. build:
 

@@ -5,13 +5,10 @@
 #   module.prop            id/name/version/author/description (for the log)
 #   disable                present => skip the module
 #   customize.sh           shell hook, sourced with set -e
-#   <partition>/...        files copied into the port
+#   <partition>/...        files merged when that partition exists in the port
 #   <partition>.prop       key=value edits to that partition's build.prop
 #   smali/<rootfs path>/   *.patch diffs for a decoded APK/JAR
 #   unified_config-<part>  explicit metadata (overrides generated defaults)
-
-MODULE_PARTITIONS=(system system_ext product vendor odm
-                   vendor_dlkm system_dlkm odm_dlkm)
 
 # --------------------------------------------------------------------------
 # Module helpers
@@ -31,7 +28,7 @@ module_build_prop() {
         vendor_dlkm) candidates=(vendor_dlkm/etc/build.prop vendor_dlkm/build.prop) ;;
         system_dlkm) candidates=(system_dlkm/etc/build.prop system_dlkm/build.prop) ;;
         odm_dlkm)    candidates=(odm_dlkm/etc/build.prop odm_dlkm/build.prop) ;;
-        *) return 1 ;;
+        *)           candidates=("$part/build.prop" "$part/etc/build.prop") ;;
     esac
 
     for f in "${candidates[@]}"; do
@@ -43,15 +40,16 @@ module_build_prop() {
     return 1
 }
 
-# set_prop <partition> <key> <value>; an empty value deletes the prop
+# set_prop <partition> <key> <value>; value -d/--delete removes the prop
 set_prop() {
     local part="$1" key="$2" value="$3" file tmp
+    local delete=0
 
     file="$(module_build_prop "$part")" \
         || { warn "prop [$part]: no build.prop, skipping $key"; return 0; }
 
     case "$value" in
-        -d|--delete) value="" ;;
+        -d|--delete) delete=1 ;;
     esac
 
     tmp="$(mktemp)"
@@ -59,11 +57,14 @@ set_prop() {
         { line = $0; sub(/^[ \t]+/, "", line) }
         index(line, k "=") != 1
     ' "$file" > "$tmp"
-    [ -z "$value" ] || printf '%s=%s\n' "$key" "$value" >> "$tmp"
+    if [ "$delete" -eq 0 ]; then
+        printf '%s=%s\n' "$key" "$value" >> "$tmp"
+        info "prop [$part] $key=$value"
+    else
+        info "prop [$part] $key=<deleted>"
+    fi
     sudo tee "$file" < "$tmp" >/dev/null
     rm -f "$tmp"
-
-    info "prop [$part] $key=${value:-<deleted>}"
 }
 
 # default gid for a partition tree
@@ -96,12 +97,14 @@ module_ctx() {
             esac
             ;;
         *)
+            # Unknown partition: use a common label; override it with the
+            # module's unified_config-<partition> when the device differs.
             printf 'u:object_r:system_file:s0'
             ;;
     esac
 }
 
-# copy a module partition tree and record metadata
+# copy <partition>/ into the port and record metadata
 module_copy_tree() {
     local part="$1" dir="$2"
     local src="$dir/$part" dst="$PORT_ROOTFS/$part"
@@ -152,15 +155,6 @@ module_apply_props() {
         part="${f##*/}"; part="${part%.prop}"
         [ "$part" = module ] && continue
 
-        case "$part" in
-            system|system_ext|product|vendor|odm|\
-            vendor_dlkm|system_dlkm|odm_dlkm) ;;
-            *)
-                warn "module: unknown prop partition: ${f##*/}"
-                continue
-                ;;
-        esac
-
         while IFS= read -r line || [ -n "$line" ]; do
             case "$line" in ''|'#'*) continue ;; esac
             key="${line%%=*}"
@@ -193,6 +187,7 @@ module_apply_smali() {
                 || die "smali: could not apply ${patch##*/} to $rel"
         done
         smali_build "$rel" "$SMALI_DIR"
+        rm -rf "$SMALI_DIR"
     done < <(find "$root" -type d \( -name '*.apk' -o -name '*.jar' \) | sort)
 }
 
@@ -245,19 +240,23 @@ module_apply() {
         return 0
     fi
 
-    local label="$name" part cfg skip=0
+    local label="$name" part cfg PATCH_DIR
     if [ -f "$dir/module.prop" ]; then
         label="$(sed -n 's/^name=//p' "$dir/module.prop" | head -n1)"
         [ -n "$label" ] || label="$name"
     fi
     info "patch: $name ($label)"
 
-    grep -qx 'SKIPUNZIP=1' "$dir/customize.sh" 2>/dev/null && skip=1
-    if [ "$skip" -eq 0 ]; then
-        for part in "${MODULE_PARTITIONS[@]}"; do
-            module_copy_tree "$part" "$dir"
-        done
-    fi
+    # Discover partitions from the port for every module, so a partition
+    # created by an earlier patch is picked up by later patches.
+    local port_part
+    for port_part in "$PORT_ROOTFS"/*/; do
+        [ -d "$port_part" ] || continue
+        part="${port_part%/}"; part="${part##*/}"
+        [ "$part" = smali ] && continue
+        [ -d "$dir/$part" ] || continue
+        module_copy_tree "$part" "$dir"
+    done
 
     for cfg in "$dir"/unified_config-*; do
         [ -f "$cfg" ] || continue
@@ -267,6 +266,7 @@ module_apply() {
     module_apply_props "$dir"
 
     if [ -f "$dir/customize.sh" ]; then
+        PATCH_DIR="$dir"
         ( set -e; source "$dir/customize.sh" ) || return 1
     fi
 

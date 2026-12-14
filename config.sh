@@ -9,7 +9,6 @@ PORT="$WORK_DIR/port"
 PORT_ROOTFS="$PORT/rootfs"
 PORT_METADATA="$PORT/metadata"
 PATCHES=()
-SOURCE_UNPACKED="$WORK_DIR/firmwares/$SOURCE/unpacked"
 SOURCE_ROOTFS="$WORK_DIR/firmwares/$SOURCE/rootfs"
 SOURCE_METADATA="$WORK_DIR/firmwares/$SOURCE/metadata"
 TARGET_UNPACKED="$WORK_DIR/firmwares/$TARGET/unpacked"

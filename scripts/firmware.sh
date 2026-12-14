@@ -4,7 +4,7 @@
 download_fw() {
     info "getting $NODE_DIR ($MODEL, CSC $REGION)"
     mkdir -p "$NODE_DIR/downloads"
-    [ -f "$FIRMWARE" ] && { info "have $FIRMWARE"; return 0; }
+    [ -s "$FIRMWARE" ] && { info "have $FIRMWARE"; return 0; }
 
     local ver="$VERSION"
     if [ -z "$ver" ]; then
@@ -14,8 +14,10 @@ download_fw() {
     fi
 
     info "downloading $ver"
-    samloader download -m "$MODEL" -r "$REGION" -v "$ver" -o "$FIRMWARE" \
-        || die "download failed ($MODEL/$REGION, $ver)"
+    if ! samloader download -m "$MODEL" -r "$REGION" -v "$ver" -o "$FIRMWARE"; then
+        rm -f "$FIRMWARE"
+        die "download failed ($MODEL/$REGION, $ver)"
+    fi
     [ -s "$FIRMWARE" ] || { rm -f "$FIRMWARE"; die "$FIRMWARE missing or empty"; }
 }
 
@@ -136,11 +138,11 @@ unpack_img() {
     [ "$fails" -eq 0 ] || die "$fails partition(s) failed"
 }
 
-prepare_firmware() { download_fw; unpack_fw; unpack_img; }
-
 # fetch_firmware <config-file> <node>; load one firmware node and extract it
 fetch_firmware() {
     source "$1"
     firmware_paths "$2"
-    prepare_firmware
+    download_fw
+    unpack_fw
+    unpack_img
 }

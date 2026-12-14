@@ -9,8 +9,6 @@
 # ro.boot.bootloader. Metadata for the new paths is merged from
 # unified_config-vendor by module_apply().
 
-PATCH_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-
 # Both variants are baked into the patch, so the built vendor is identical no
 # matter which variant's firmware is the build source.
 B_SRC="$PATCH_DIR/A556B"
@@ -25,7 +23,7 @@ E_BOOTLOADER="A556EXXSABYI4"
 PORT_VENDOR="$PORT_ROOTFS/vendor"
 FW_DIR="$PORT_VENDOR/firmware"
 
-echo "Unifying vendor for $B_MODEL ($B_BOOTLOADER) and $E_MODEL ($E_BOOTLOADER)."
+info "unify-vendor: $B_MODEL ($B_BOOTLOADER) + $E_MODEL ($E_BOOTLOADER)"
 
 # Model-specific firmware blobs.
 sudo mkdir -p "$FW_DIR/$B_MODEL" "$FW_DIR/$E_MODEL"
@@ -64,7 +62,7 @@ sed -i '/^\/vendor\/tee\//d' "$PORT_METADATA/unified_config-vendor"
 SEPVERS="$(head -n1 "$PORT_VENDOR/etc/selinux/plat_sepolicy_vers.txt" 2>/dev/null | tr -d '[:space:]' || true)"
 SEPVERS="${SEPVERS:-34.0}"
 INIT_ATTR="init_${SEPVERS//./_}"
-echo "Vendor sepolicy version $SEPVERS -> $INIT_ATTR"
+info "unify-vendor: sepolicy $SEPVERS -> $INIT_ATTR"
 sudo tee -a "$PORT_VENDOR/etc/selinux/vendor_sepolicy.cil" > /dev/null <<EOF
 
 ;; unify-vendor: variant mounts
