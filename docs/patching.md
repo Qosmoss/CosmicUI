@@ -4,10 +4,6 @@ A patch is a Magisk-style module that makes one change to the port tree. When
 you find a device bug while testing, the fix goes in a patch so the next
 rebuild stays clean and reproducible.
 
-Start with [`patches/README.md`](../patches/README.md) for the current patch
-index, and [`apk-fixing.md`](apk-fixing.md) when the fix lives inside an
-APK/JAR.
-
 A patch dir can contain:
 
     patches/<name>/module.prop          id/name/author/description (shown in logs)
@@ -25,7 +21,8 @@ Partition trees mirror `workspace/firmwares/<node>/rootfs/`. A file for
 `/system/system/framework/services.jar` lives at
 `patches/<name>/system/system/framework/services.jar`; a product app lives at
 `patches/<name>/product/app/...`. Files are merged, not replacing the whole
-partition.
+partition. Metadata is recorded for everything copied, and a file the module
+replaces keeps its existing owner and label.
 
 Shared patches live at the top level, device-specific ones under patches/<device>/.
 You declare a patch in the base config (target/<dev>/<base>.sh) in apply order:
@@ -44,8 +41,7 @@ For each module, `module_apply()` in `scripts/patch.sh`:
 2. copies `system/`, `system_ext/`, `product/`, `vendor/`, `odm/`,
    `vendor_dlkm/`, `system_dlkm/`, `odm_dlkm/` into the port and records
    metadata (uid/gid/mode/SELinux) for every path, unless `customize.sh`
-   contains a `SKIPUNZIP=1` line; replaced files keep their existing
-   owner/label;
+   contains a `SKIPUNZIP=1` line;
 3. merges every `unified_config-*` in the dir (last line per path wins);
 4. applies `*.prop` files through `set_prop`;
 5. sources `customize.sh` in a subshell with `set -e`;
@@ -53,60 +49,17 @@ For each module, `module_apply()` in `scripts/patch.sh`:
 
 Inside `customize.sh` you have: ROOT_DIR, WORK_DIR, OUTPUT, PORT,
 PORT_ROOTFS, PORT_METADATA, SOURCE_*, TARGET_*, MODEL, REGION, VERSION,
-ROM_NAME, ROM_VERSION, and the info/warn/die/merge_metadata helpers.
+ROM_NAME, ROM_VERSION, and the helpers from common.sh, apk.sh and patch.sh
+(info/warn/die, merge_metadata, set_prop, ff_set/ff_del, apk_decode,
+apk_build, smali_patch).
 
-Conventions: use sudo for anything under PORT_ROOTFS (it's root-owned), plain
-redirects are fine in PORT_METADATA; guard your inputs and make a missing
-optional file a warn + return 0, not a crash; end with a status line.
-
-## props
-
-`system.prop` / `vendor.prop` / etc. hold plain `key=value` lines. `key=`
-deletes the property; comments start with `#`. This is enough for most
-build.prop tweaks without a shell script.
-
-`patches/32bit-to-64bit` is the reference: four prop files, no customize.sh.
-
-## smali patches
-
-Two ways, both decode the APK/JAR with apktool, apply the change, rebuild it,
-and copy it back to the port. The tool versions and checksums are in
-`tools/tools.conf`, and the jars live in `tools/bin/`; see
-[`tools/README.md`](../tools/README.md).
-
-1. Unified diffs under `smali/<rootfs-path>/`:
-
-       patches/<name>/smali/system/system/framework/services.jar/fix.patch
-
-   Generate them from a decoded tree:
-
-       # decode with apktool, then:
-       cd /tmp/dec
-       git init -q && git add -A && git commit -qm base
-       # edit smali/...
-       git diff --binary > /path/to/patches/<name>/smali/system/system/framework/services.jar/fix.patch
-
-2. `smali_patch` from `customize.sh` (see `scripts/patch.sh`):
-
-       smali_patch system/system/framework/services.jar \
-           smali/com/android/server/foo/Bar.smali \
-           return "isAllowed()Z" true
-
-   Operations: `remove`, `null <method>`, `strip <method>`,
-   `return <method> <value>`, `replace <method> <old> <new>`,
-   `replaceall <old> <new>`.
-
-   `remove` and `strip` refuse to touch a class or method that is still
-   referenced (that would only fail later at runtime). Set
-   `SMALI_ALLOW_UNSAFE=1` to force the edit.
-
-APKs are rebuilt and signed with the local test key; JARs are rebuilt without
-a signature. A rebuilt APK loses the OEM signer, so only use this on APKs
-whose signature is not relied on (or pair it with a signature-check patch).
+Conventions: use sudo for anything under PORT_ROOTFS (it's root-owned),
+plain redirects are fine in PORT_METADATA; guard your inputs and make a
+missing optional file a warn + return 0, not a crash; end with a status line.
 
 ## metadata
 
-`unified_config` format — one line per file, relative to the firmware node's
+unified_config format — one line per file, relative to the firmware node's
 rootfs/ dir. The partition dir is part of the path, so a cfg path is the
 same spelling as the on-disk path:
 
@@ -123,16 +76,62 @@ repack applies these before mkfs.erofs, so anything you add needs an entry
 or it gets default labels. Lines for paths that don't exist on disk are
 skipped, so deleting a file never needs pruning.
 
-Module partition trees get metadata automatically; a module's own
-`unified_config-*` is merged after that and overrides the defaults (useful
-for `vendor_fw_file`, `tee_file`, ...).
+A module's own `unified_config-*` overrides the automatic defaults, which is
+useful for labels like `vendor_fw_file` or `tee_file`.
 
-## testing
+## fixing an APK or JAR
+
+Prefer, in order: replace the file with the target's stock copy, change a
+prop, and only then patch compiled code.
+
+The tools live in `tools/` (gitignored) and are downloaded the first time a
+patch needs them. Versions and URLs are at the top of `scripts/apk.sh`.
+
+Decode a file into a scratch tree:
+
+    java -jar tools/apktool.jar d -f -o /tmp/dec \
+        workspace/port/rootfs/system/system/framework/services.jar
+
+The decoded tree has `smali/`, `smali_classes2/`, `res/`, and
+`AndroidManifest.xml`. Edit smali directly, or use a helper from
+`scripts/apk.sh` in customize.sh:
+
+    apk_decode <apk> <out-dir>
+    apk_build  <out-dir> <out-apk>       # rebuild + zipalign + sign
+    smali_patch <rootfs-file> <smali-file> <op> [args]
+
+`smali_patch` operations:
+
+    remove                              delete the smali file
+    null <method>                       replace a void method body
+    strip <method>                      delete the method
+    return <method> <value>             make the method return a constant
+    replace <method> <old> <new>        replace a line or const-string
+    replaceall <old> <new>              replace in the whole file
+
+The method is the text after `.method` up to the return type, for example:
+
+    smali_patch system/system/framework/services.jar \
+        smali/com/android/server/foo/Bar.smali return "isAllowed()Z" true
+
+For a larger edit, put the diff in the module's `smali/` tree:
+
+    cd /tmp/dec
+    git init -q && git add -A && git commit -qm base
+    # edit smali/...
+    git diff --binary > /path/to/patches/<name>/smali/system/system/framework/services.jar/fix.patch
+
+`module_apply()` applies every `*.patch` under `smali/<rootfs-path>/` and
+rebuilds the file.
+
+A rebuilt APK is signed with a local debug key and loses the OEM signature;
+only resign an APK whose signature is not checked. A JAR is rebuilt unsigned.
+Before `strip` or `remove`, grep the decoded tree for the class or method —
+anything still calling it will crash at runtime.
 
 Check a patch's shell hook with `bash -n patches/<name>/customize.sh` (when
-present), or validate the whole declared list without firmware:
-`./build.sh --check a55 s23fe`. Re-running ./build.sh reuses
-workspace/firmwares (download/unpack no-op),
-so you're testing the patch phase. It writes workspace/output/build-info.txt
-with the date, rom, target/base, git commit + dirty flag, and the exact
-PATCHES list.
+present). `smali/` diffs are applied with `git apply`, so git is needed for
+those (the `smali_patch` helper does not). Re-running ./build.sh reuses
+workspace/firmwares (download/unpack no-op), so you're testing the patch phase.
+It writes workspace/output/build-info.txt with the date, rom, target/base,
+git commit + dirty flag, and the exact PATCHES list.

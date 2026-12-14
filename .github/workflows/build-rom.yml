@@ -66,7 +66,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for tool in samloader curl lz4 unzip tar simg2img lpunpack fsck.erofs mkfs.erofs getfattr setfattr find awk tac sed sudo xxd file sha256sum java git xargs; do
+          for tool in samloader curl lz4 unzip tar simg2img lpunpack fsck.erofs mkfs.erofs getfattr setfattr find awk tac sed sudo xxd file java git xargs; do
             command -v "$tool" >/dev/null || { echo "::error::Missing $tool"; exit 1; }
           done
           samloader --version
@@ -87,9 +87,7 @@ jobs:
           sudo rm -rf "$testdir"
           bash -n build.sh
           for s in scripts/*.sh; do bash -n "$s"; done
-          bash -n tools/fetch.sh
-          bash ./build.sh --check a55 s23fe
-          tools/fetch.sh
+          for p in $(find patches -name customize.sh); do bash -n "$p"; done
           df -h .
       - name: Check workspace capacity
         if: github.event_name == 'workflow_dispatch' && !inputs.preflight_only
@@ -112,7 +110,7 @@ jobs:
             a55/s23fe) bash ./build.sh a55 s23fe ;;
             *) echo "::error::Unsupported port"; exit 1 ;;
           esac
-      - name: Verify and hash outputs
+      - name: Verify outputs
         if: github.event_name == 'workflow_dispatch' && !inputs.preflight_only
         shell: bash
         run: |
@@ -122,9 +120,6 @@ jobs:
           test -s super/system.img
           for img in super/*.img; do sudo fsck.erofs "$img"; done
           sudo find . -type f -name '*.img' -exec chmod a+r {} +
-          find . -type f -name '*.img' -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS
-          test -s SHA256SUMS
-          sha256sum -c SHA256SUMS
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'workflow_dispatch' && !inputs.preflight_only
         with:

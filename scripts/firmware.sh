@@ -137,3 +137,10 @@ unpack_img() {
 }
 
 prepare_firmware() { download_fw; unpack_fw; unpack_img; }
+
+# fetch_firmware <config-file> <node>; load one firmware node and extract it
+fetch_firmware() {
+    source "$1"
+    firmware_paths "$2"
+    prepare_firmware
+}

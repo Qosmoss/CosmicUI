@@ -85,12 +85,6 @@ apply_attrs() {
     done < "$cfg"
 }
 
-# hash the output images so a flashed build can be verified later
-write_checksums() {
-    ( cd "$OUTPUT" && find . -type f -name '*.img' -print0 \
-        | sort -z | xargs -0 -r sha256sum > SHA256SUMS )
-}
-
 # record build inputs so output images trace back to their source
 write_manifest() {
     mkdir -p "$OUTPUT"
