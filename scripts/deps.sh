@@ -11,7 +11,7 @@ SAMLOADER="/usr/local/bin/samloader"
 
 APT_PKGS=(curl git lz4 unzip tar gawk sed findutils coreutils attr xxd file
     default-jdk-headless android-sdk-libsparse-utils liblz4-1 liblzma5
-    libdeflate0 libselinux1 libuuid1 libzstd1)
+    libdeflate0 libselinux1 libuuid1 libzstd1 erofs-utils)
 
 # true if mkfs.erofs and fsck.erofs exist and are at least 1.8
 _erofs_ok() {
@@ -35,7 +35,7 @@ install_deps() {
     if [ -n "$need_sam" ]; then
         info "installing samloader"
         download "$SAMLOADER_URL" "./samloader.zip"
-        unzip -q "$tmp/samloader.zip" -d "$SAMLOADER"
+        unzip -q "./samloader.zip" -d "$SAMLOADER"
         rm -rf ./samloader.zip
     fi
     hash -r
