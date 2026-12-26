@@ -22,6 +22,6 @@ apk_decode "${rros[0]}" "$WORK/rro"
 rm -rf "$WORK/rro/res"
 cp -a "$OVERLAY" "$WORK/rro/res"
 apk_build "$WORK/rro" "$WORK/rro.apk"
-sudo cp -f "$WORK/rro.apk" "${rros[0]}"
+cp -f "$WORK/rro.apk" "${rros[0]}"
 
 info "product-overlays: rebuilt ${rros[0]##*/}"

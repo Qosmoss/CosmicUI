@@ -23,7 +23,7 @@ fi
 
 if [ -d "$PORT_TARGET_DIR" ]; then
     info "vendor-replacement: removing donor vendor files"
-    sudo rm -rf "$PORT_TARGET_DIR"
+    rm -rf "$PORT_TARGET_DIR"
 fi
 info "vendor-replacement: copying target vendor files"
-sudo cp -a "$STOCK_TARGET_DIR" "$PORT_TARGET_DIR"
+cp -a "$STOCK_TARGET_DIR" "$PORT_TARGET_DIR"

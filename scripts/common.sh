@@ -44,9 +44,9 @@ record_attrs() {
 
     # -printf uses lstat so symlinks keep their own mode; getfattr exits
     # non-zero when an entry lacks the attribute, but still outputs valid data.
-    sudo find "$out" -printf '%p|%U|%G|%m\n' > "$num"
-    sudo getfattr -R -n security.selinux    -h --absolute-names "$out" > "$sel" 2>/dev/null || true
-    sudo getfattr -R -n security.capability -e hex -h --absolute-names "$out" > "$cap" 2>/dev/null || true
+    find "$out" -printf '%p|%U|%G|%m\n' > "$num"
+    getfattr -R -n security.selinux    -h --absolute-names "$out" > "$sel" 2>/dev/null || true
+    getfattr -R -n security.capability -e hex -h --absolute-names "$out" > "$cap" 2>/dev/null || true
 
     awk -v PFX="$pfx" '
       /^# file: /              { cur = substr($0, 9); next }
@@ -72,15 +72,15 @@ apply_attrs() {
         path="$PORT_ROOTFS$rel"
         [ -e "$path" ] || [ -L "$path" ] || continue
 
-        sudo chown -h "$uid:$gid" "$path" || warn "chown: $path"
-        sudo chmod -h "$mode" "$path" 2>/dev/null || true
+        chown -h "$uid:$gid" "$path" || warn "chown: $path"
+        chmod -h "$mode" "$path" 2>/dev/null || true
         [ -L "$path" ] && continue
 
-        [ -n "$ctx" ] && { sudo setfattr -n security.selinux -v "$ctx" "$path" 2>/dev/null || true; }
+        [ -n "$ctx" ] && { setfattr -n security.selinux -v "$ctx" "$path" 2>/dev/null || true; }
 
         if [ "$caps" != "0x0" ]; then
             cap_hex="$(printf '%s' "${caps#0x}" | xxd -r -p | xxd -p -c 256)"
-            sudo setfattr -h -n security.capability -v "0x$cap_hex" "$path" || warn "caps: $path"
+            setfattr -h -n security.capability -v "0x$cap_hex" "$path" || warn "caps: $path"
         fi
     done < "$cfg"
 }
@@ -90,8 +90,8 @@ write_manifest() {
     mkdir -p "$OUTPUT"
     local commit="unknown" dirty="no" p
     if command -v git >/dev/null 2>&1; then
-        commit="$(git rev-parse HEAD 2>/dev/null || echo unknown)"
-        [ -n "$(git status --porcelain 2>/dev/null)" ] && dirty="yes"
+        commit="$(git -c safe.directory="$ROOT_DIR" rev-parse HEAD 2>/dev/null || echo unknown)"
+        [ -n "$(git -c safe.directory="$ROOT_DIR" status --porcelain 2>/dev/null)" ] && dirty="yes"
     fi
     {
         printf 'CosmicUI build manifest\ndate_utc=%s\nrom=%s %s\ntarget=%s\nbase=%s\ngit_commit=%s\ngit_dirty=%s\npatches:\n' \

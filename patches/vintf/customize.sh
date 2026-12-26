@@ -6,18 +6,18 @@ VINTF_DIR="/system/system/etc/vintf"
 PORT_VINTF_TARGET="$PORT_ROOTFS$VINTF_DIR"
 STOCK_VINTF_SOURCE="$TARGET_ROOTFS$VINTF_DIR"
 
-sudo mkdir -p "$PORT_VINTF_TARGET"
+mkdir -p "$PORT_VINTF_TARGET"
 
 if [ -f "$STOCK_VINTF_SOURCE/compatibility_matrix.device.xml" ]; then
     info "vintf: swapping in target compatibility matrix"
-    sudo cp -a "$STOCK_VINTF_SOURCE/compatibility_matrix.device.xml" "$PORT_VINTF_TARGET/compatibility_matrix.device.xml"
+    cp -a "$STOCK_VINTF_SOURCE/compatibility_matrix.device.xml" "$PORT_VINTF_TARGET/compatibility_matrix.device.xml"
 else
     warn "vintf: compatibility_matrix.device.xml not found in $STOCK_VINTF_SOURCE"
 fi
 
 if [ -f "$STOCK_VINTF_SOURCE/manifest.xml" ]; then
     info "vintf: swapping in target device manifest"
-    sudo cp -a "$STOCK_VINTF_SOURCE/manifest.xml" "$PORT_VINTF_TARGET/manifest.xml"
+    cp -a "$STOCK_VINTF_SOURCE/manifest.xml" "$PORT_VINTF_TARGET/manifest.xml"
 else
     warn "vintf: manifest.xml not found in $STOCK_VINTF_SOURCE"
 fi

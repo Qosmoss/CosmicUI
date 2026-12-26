@@ -12,6 +12,9 @@ TARGET="${1:-}"
 SOURCE="${2:-}"
 [ -n "$TARGET" ] && [ -n "$SOURCE" ] || usage
 
+# the whole build runs as root
+[ "$EUID" -eq 0 ] || { printf 'ERROR: run as root\n' >&2; exit 1; }
+
 BASE_CFG="./target/$TARGET/$SOURCE.sh"
 TARGET_CFG="./target/$TARGET/config.sh"
 [ -f "$BASE_CFG" ]   || { printf 'no base config: %s\n' "$BASE_CFG" >&2; exit 1; }
@@ -20,14 +23,14 @@ TARGET_CFG="./target/$TARGET/config.sh"
 # load config, helpers, and pipeline stages
 source ./config.sh
 source ./scripts/common.sh
+source ./scripts/deps.sh
 source ./scripts/firmware.sh
 source ./scripts/apk.sh
 source ./scripts/patch.sh
 source ./scripts/repack_img.sh
 
-# fail fast before starting any work
-require_cmds samloader curl lz4 unzip tar simg2img lpunpack fsck.erofs mkfs.erofs \
-    getfattr setfattr find awk tac sed sudo xxd file java
+# check and install tools before starting any work
+install_deps
 
 info "1/4 donor ($SOURCE)"
 fetch_firmware "$BASE_CFG" "$SOURCE"

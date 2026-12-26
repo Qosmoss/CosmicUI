@@ -9,12 +9,12 @@ CFG="$PORT_ROOTFS/vendor/etc/public.libraries.txt"
 [ -f "$SRC" ] || { warn "camera-lib-fix: no donor $LIB"; return 0; }
 
 info "camera-lib-fix: copying $LIB from donor"
-sudo rm -f "$DST"
-sudo cp -a "$SRC" "$DST"
+rm -f "$DST"
+cp -a "$SRC" "$DST"
 
 if [ -f "$CFG" ]; then
-    if ! sudo grep -qxF "$NAME" "$CFG"; then
-        echo "$NAME" | sudo tee -a "$CFG" > /dev/null
+    if ! grep -qxF "$NAME" "$CFG"; then
+        echo "$NAME" | tee -a "$CFG" > /dev/null
         info "camera-lib-fix: whitelisted in public.libraries.txt"
     fi
 else

@@ -10,24 +10,8 @@
 #   apk_decode <apk> <out-dir>
 #   apk_build  <out-dir> <out-apk>
 #   smali_patch <rootfs-file> <smali-file> <op> [args]
-
-APKTOOL_URL="https://github.com/iBotPeaches/Apktool/releases/download/v2.11.1/apktool_2.11.1.jar"
-SIGNER_URL="https://github.com/patrickfav/uber-apk-signer/releases/download/v1.3.0/uber-apk-signer-1.3.0.jar"
-APKTOOL_JAR="$ROOT_DIR/tools/apktool.jar"
-APK_SIGNER_JAR="$ROOT_DIR/tools/uber-apk-signer.jar"
 SMALI_ROOT="$WORK_DIR/apktool/smali"
 
-# _apk_download <url> <destination>
-_apk_download() {
-    local url="$1" out="$2"
-    [ -f "$out" ] && return 0
-
-    mkdir -p "$(dirname "$out")"
-    info "downloading ${out##*/}"
-    curl -fLsS --retry 4 "$url" -o "$out.part" \
-        && mv -f "$out.part" "$out" \
-        || { rm -f "$out.part"; die "could not download ${out##*/}"; }
-}
 
 # run a java tool quietly, but show its output when it fails
 _apk_java() {
@@ -45,8 +29,6 @@ _apk_java() {
 apk_decode() {
     local apk="$1" out="$2"
     [ -f "$apk" ] || die "apk: no such file: $apk"
-
-    _apk_download "$APKTOOL_URL" "$APKTOOL_JAR"
     info "decoding ${apk##*/}"
     rm -rf "$out"
     _apk_java -jar "$APKTOOL_JAR" d -f -o "$out" "$apk" \
@@ -57,9 +39,6 @@ apk_decode() {
 apk_build() {
     local dir="$1" out="$2" tmp="$2.tmp.apk"
     [ -d "$dir" ] || die "apk: no such directory: $dir"
-
-    _apk_download "$APKTOOL_URL" "$APKTOOL_JAR"
-    _apk_download "$SIGNER_URL" "$APK_SIGNER_JAR"
 
     # Drop the original signatures so the signer starts from a clean APK.
     rm -rf "$dir/original/META-INF" "$dir/build" "$dir/dist"
@@ -100,7 +79,7 @@ smali_build() {
         apk_build "$dir" "$out"
     fi
 
-    sudo cp -f "$out" "$PORT_ROOTFS/$rel"
+    cp -f "$out" "$PORT_ROOTFS/$rel"
     rm -f "$out"
 }
 

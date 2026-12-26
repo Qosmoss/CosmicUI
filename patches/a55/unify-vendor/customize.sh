@@ -26,30 +26,30 @@ FW_DIR="$PORT_VENDOR/firmware"
 info "unify-vendor: $B_MODEL ($B_BOOTLOADER) + $E_MODEL ($E_BOOTLOADER)"
 
 # Model-specific firmware blobs.
-sudo mkdir -p "$FW_DIR/$B_MODEL" "$FW_DIR/$E_MODEL"
+mkdir -p "$FW_DIR/$B_MODEL" "$FW_DIR/$E_MODEL"
 for fw in AIE.bin calliope_sram.bin mfc_fw.bin os.checked.bin pablo_icpufw.bin vts.bin; do
-    sudo cp -a "$B_SRC/$fw" "$FW_DIR/$B_MODEL/$fw"
-    sudo cp -a "$E_SRC/$fw" "$FW_DIR/$E_MODEL/$fw"
+    cp -a "$B_SRC/$fw" "$FW_DIR/$B_MODEL/$fw"
+    cp -a "$E_SRC/$fw" "$FW_DIR/$E_MODEL/$fw"
 done
 
 # Model-specific wifi firmware (bound like the rest; B and E blobs differ).
-sudo mkdir -p "$FW_DIR/$B_MODEL/wifi" "$FW_DIR/$E_MODEL/wifi"
+mkdir -p "$FW_DIR/$B_MODEL/wifi" "$FW_DIR/$E_MODEL/wifi"
 for fw in mx140.bin slsi_reg_database.bin; do
-    sudo cp -a "$B_SRC/wifi/$fw" "$FW_DIR/$B_MODEL/wifi/$fw"
-    sudo cp -a "$E_SRC/wifi/$fw" "$FW_DIR/$E_MODEL/wifi/$fw"
+    cp -a "$B_SRC/wifi/$fw" "$FW_DIR/$B_MODEL/wifi/$fw"
+    cp -a "$E_SRC/wifi/$fw" "$FW_DIR/$E_MODEL/wifi/$fw"
 done
 
 # /vendor/tee stays empty as the bind-mount point; the matching tree is
 # mounted over it by init.a55x.unify.rc at early-init.
-sudo rm -rf "$PORT_VENDOR/tee"
-sudo mkdir -p "$PORT_VENDOR/tee"
-sudo mkdir -p "$FW_DIR/tee/$B_BOOTLOADER" "$FW_DIR/tee/$E_BOOTLOADER"
-sudo cp -a "$B_SRC/tee/." "$FW_DIR/tee/$B_BOOTLOADER/"
-sudo cp -a "$E_SRC/tee/." "$FW_DIR/tee/$E_BOOTLOADER/"
+rm -rf "$PORT_VENDOR/tee"
+mkdir -p "$PORT_VENDOR/tee"
+mkdir -p "$FW_DIR/tee/$B_BOOTLOADER" "$FW_DIR/tee/$E_BOOTLOADER"
+cp -a "$B_SRC/tee/." "$FW_DIR/tee/$B_BOOTLOADER/"
+cp -a "$E_SRC/tee/." "$FW_DIR/tee/$E_BOOTLOADER/"
 
 # Variant bind-mount rules.
-sudo mkdir -p "$PORT_VENDOR/etc/init"
-sudo cp -a "$PATCH_DIR/init.a55x.unify.rc" "$PORT_VENDOR/etc/init/init.a55x.unify.rc"
+mkdir -p "$PORT_VENDOR/etc/init"
+cp -a "$PATCH_DIR/init.a55x.unify.rc" "$PORT_VENDOR/etc/init/init.a55x.unify.rc"
 
 # Drop the stock /vendor/tee entries; the files now live under /vendor/firmware/tee.
 sed -i '/^\/vendor\/tee\//d' "$PORT_METADATA/unified_config-vendor"
@@ -63,7 +63,7 @@ SEPVERS="$(head -n1 "$PORT_VENDOR/etc/selinux/plat_sepolicy_vers.txt" 2>/dev/nul
 SEPVERS="${SEPVERS:-34.0}"
 INIT_ATTR="init_${SEPVERS//./_}"
 info "unify-vendor: sepolicy $SEPVERS -> $INIT_ATTR"
-sudo tee -a "$PORT_VENDOR/etc/selinux/vendor_sepolicy.cil" > /dev/null <<EOF
+tee -a "$PORT_VENDOR/etc/selinux/vendor_sepolicy.cil" > /dev/null <<EOF
 
 ;; unify-vendor: variant mounts
 (allow $INIT_ATTR tee_file (dir (mounton)))

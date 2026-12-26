@@ -25,11 +25,11 @@ fi
 
 if [ -d "$PORT_MAPPING" ]; then
     info "selinux-mappings: removing donor mapping files"
-    sudo rm -rf "$PORT_MAPPING"
+    rm -rf "$PORT_MAPPING"
 fi
 info "selinux-mappings: copying target mapping files"
-sudo mkdir -p "$(dirname "$PORT_MAPPING")"
-sudo cp -a "$STOCK_MAPPING" "$PORT_MAPPING"
+mkdir -p "$(dirname "$PORT_MAPPING")"
+cp -a "$STOCK_MAPPING" "$PORT_MAPPING"
 
 if [ -f "$STOCK_CFG" ] && [ -f "$PORT_CFG" ]; then
     # Drop the donor's mapping entries, then add the target's (last wins).

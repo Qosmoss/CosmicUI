@@ -3,9 +3,9 @@
 Pick a target device and a base (donor) firmware, stack your patches, and build.
 For writing patches see patching.md.
 
-Dependencies (build.sh checks them all up front and fails fast):
-samloader, curl, lz4, unzip, tar, simg2img, lpunpack, fsck.erofs,
-mkfs.erofs, getfattr, setfattr, find, awk, tac, sed, sudo, xxd, file, java.
+Run the build as root (from a root shell). build.sh first checks dependencies
+and installs any that are missing (scripts/deps.sh). Auto-install needs apt and
+x86_64.
 
 apktool and Uber APK Signer are downloaded into `tools/` the first time an
 APK/JAR patch runs. Install a JDK if `java` is missing.

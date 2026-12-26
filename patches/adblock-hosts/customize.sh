@@ -16,6 +16,6 @@ if ! curl -fsSL --max-time 60 "$HOSTS_URL" -o "$TMP"; then
     return 0
 fi
 
-sudo tee "$HOSTS_FILE" < "$TMP" > /dev/null
+tee "$HOSTS_FILE" < "$TMP" > /dev/null
 rm -f "$TMP"
-info "adblock-hosts: replaced hosts ($(sudo wc -l < "$HOSTS_FILE") lines)"
+info "adblock-hosts: replaced hosts ($(wc -l < "$HOSTS_FILE") lines)"

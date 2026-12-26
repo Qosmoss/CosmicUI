@@ -68,7 +68,7 @@ ROM_NAME, ROM_VERSION, and the helpers from common.sh, apk.sh and patch.sh
 (info/warn/die, merge_metadata, set_prop, build_prop_path, apk_decode,
 apk_build, smali_patch).
 
-Conventions: use sudo for anything under PORT_ROOTFS (it's root-owned),
+Conventions: the build runs as root, so don't use sudo in patches,
 plain redirects are fine in PORT_METADATA; guard your inputs and make a
 missing optional file a warn + return 0, not a crash; end with a status line.
 

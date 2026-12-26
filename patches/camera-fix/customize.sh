@@ -11,8 +11,8 @@ if [ ! -f "$STOCK_TARGET_DIR" ]; then
 fi
 
 if [ -f "$PORT_TARGET_DIR" ]; then
-    sudo rm -f "$PORT_TARGET_DIR"
+    rm -f "$PORT_TARGET_DIR"
 fi
 info "camera-fix: copying target camera feature XML"
-sudo mkdir -p "$(dirname "$PORT_TARGET_DIR")"
-sudo cp -a "$STOCK_TARGET_DIR" "$PORT_TARGET_DIR"
+mkdir -p "$(dirname "$PORT_TARGET_DIR")"
+cp -a "$STOCK_TARGET_DIR" "$PORT_TARGET_DIR"

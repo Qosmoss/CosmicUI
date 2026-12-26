@@ -10,7 +10,7 @@ remove_targets() {
     for rel in "$@"; do
         [ -e "$base/$rel" ] || continue
         info "debloat: removing ${base#"$PORT_ROOTFS"}/$rel"
-        sudo rm -rf "$base/$rel"
+        rm -rf "$base/$rel"
     done
 }
 

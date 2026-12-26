@@ -122,11 +122,11 @@ unpack_img() {
         : > "$cfg"
 
         info "unpacking $name..."
-        sudo rm -rf "$out" && mkdir -p "$out"
-        if ! sudo fsck.erofs --extract="$out" --xattrs --force --overwrite --preserve "$img" >/dev/null \
+        rm -rf "$out" && mkdir -p "$out"
+        if ! fsck.erofs --extract="$out" --xattrs --force --overwrite --preserve "$img" >/dev/null \
             || [ -z "$(ls -A "$out" 2>/dev/null)" ]; then
             warn "failed or empty: $name"
-            sudo rm -rf "$out"
+            rm -rf "$out"
             fails=$((fails + 1))
             continue
         fi

@@ -20,7 +20,7 @@ build_prop_path() {
     for prefix in "$part" "system/$part" "system/system/$part"; do
         for sub in "" "/etc"; do
             path="$PORT_ROOTFS/$prefix$sub/build.prop"
-            if sudo test -f "$path"; then
+            if test -f "$path"; then
                 printf '%s\n' "$path"
                 return 0
             fi
@@ -42,7 +42,7 @@ set_prop() {
     esac
 
     tmp="$(mktemp)"
-    sudo awk -v k="$key" '
+    awk -v k="$key" '
         { line = $0; sub(/^[ \t]+/, "", line) }
         index(line, k "=") != 1
     ' "$file" > "$tmp"
@@ -52,7 +52,7 @@ set_prop() {
     else
         info "prop [$part] $key=<deleted>"
     fi
-    sudo tee "$file" < "$tmp" >/dev/null
+    tee "$file" < "$tmp" >/dev/null
     rm -f "$tmp"
 }
 
@@ -64,8 +64,8 @@ copy_partition_tree() {
     [ -d "$src" ] || return 0
 
     info "copy [$part]"
-    sudo mkdir -p "$dst"
-    sudo cp -a "$src/." "$dst/"
+    mkdir -p "$dst"
+    cp -a "$src/." "$dst/"
 
     # Reuse existing owner/label/caps for files the patch replaces. New paths
     # default to root:root with no label; list them in unified_config-<part>
@@ -90,8 +90,8 @@ copy_partition_tree() {
             uid=0; gid=0; ctx=""; caps="0x0"
         fi
 
-        sudo chown -h "$uid:$gid" "$dst/$rel"
-        [ "$type" = d ] && sudo chmod 755 "$dst/$rel"
+        chown -h "$uid:$gid" "$dst/$rel"
+        [ "$type" = d ] && chmod 755 "$dst/$rel"
         printf '%s|%s|%s|%s|%s|%s\n' "$key" "$uid" "$gid" "$mode" "$ctx" "$caps"
     done < <(find "$src" -mindepth 1 -printf '%P|%m|%y\n') > "$tmp"
     merge_metadata "$cfg" "$tmp"
@@ -194,11 +194,11 @@ apply_patches() {
     case "$PORT" in "$WORK_DIR"/port) ;; *) die "unexpected PORT: $PORT" ;; esac
 
     info "wiping $PORT"
-    sudo rm -rf "$PORT" && mkdir -p "$PORT_ROOTFS" "$PORT_METADATA"
+    rm -rf "$PORT" && mkdir -p "$PORT_ROOTFS" "$PORT_METADATA"
 
     info "copying donor"
-    sudo cp -a "$SOURCE_ROOTFS"/. "$PORT_ROOTFS/"
-    sudo cp -a "$SOURCE_METADATA"/. "$PORT_METADATA/"
+    cp -a "$SOURCE_ROOTFS"/. "$PORT_ROOTFS/"
+    cp -a "$SOURCE_METADATA"/. "$PORT_METADATA/"
 
     # Loose images (boot, dtbo, init_boot, vendor_boot, vbmeta, ...) always
     # come from the target. The donor's kernel/DT cannot boot this device and

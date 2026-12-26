@@ -14,7 +14,7 @@ repack_img() {
         [ -f "$PORT_METADATA/unified_config-$part" ] || die "no metadata for '$part'"
     done
 
-    sudo rm -rf "$OUTPUT" && mkdir -p "$OUTPUT/super"
+    rm -rf "$OUTPUT" && mkdir -p "$OUTPUT/super"
 
     for part in "${parts[@]}"; do
         src="$PORT_ROOTFS/$part"
@@ -26,7 +26,7 @@ repack_img() {
 
         info "erofs [$part]"
         rm -f "$img"
-        sudo mkfs.erofs -z lz4hc,9 -b 4096 -T 1640995200 --mount-point="/$part" "$img" "$src/" \
+        mkfs.erofs -z lz4hc,9 -b 4096 -T 1640995200 --mount-point="/$part" "$img" "$src/" \
             || die "mkfs.erofs failed [$part]"
         [ -s "$img" ] || die "no output [$part]"
         info "[$part] done"
