@@ -72,15 +72,15 @@ apply_attrs() {
         path="$PORT_ROOTFS$rel"
         [ -e "$path" ] || [ -L "$path" ] || continue
 
-        chown -h "$uid:$gid" "$path" || warn "chown: $path"
-        chmod -h "$mode" "$path" 2>/dev/null || true
+        chown -h "$uid:$gid" "$path" || die "chown: $path"
+        [ -z "$ctx" ] || setfattr -h -n security.selinux -v "$ctx" "$path" \
+            || die "cannot set SELinux label (container not privileged?): $path"
         [ -L "$path" ] && continue
 
-        [ -n "$ctx" ] && { setfattr -n security.selinux -v "$ctx" "$path" 2>/dev/null || true; }
+        chmod "$mode" "$path" || die "chmod: $path"
 
         if [ "$caps" != "0x0" ]; then
-            cap_hex="$(printf '%s' "${caps#0x}" | xxd -r -p | xxd -p -c 256)"
-            setfattr -h -n security.capability -v "0x$cap_hex" "$path" || warn "caps: $path"
+            setfattr -n security.capability -v "$caps" "$path" || die "caps: $path"
         fi
     done < "$cfg"
 }

@@ -24,6 +24,13 @@ repack_img() {
         info "attrs [$part]"
         apply_attrs "$cfg"
 
+        local unlabeled
+        unlabeled="$(getfattr -R -h -n security.selinux --absolute-names "$src" 2>&1 >/dev/null || true)"
+        [ -z "$unlabeled" ] || warn "unlabeled files in $part:"$'\n'"$(head -n5 <<< "$unlabeled")"
+        [ "$part" != system ] \
+            || getfattr -h -n security.selinux "$src/system/bin/init" >/dev/null 2>&1 \
+            || die "init has no SELinux label: delete workspace/firmwares/*/rootfs and use a privileged container"
+
         info "erofs [$part]"
         rm -f "$img"
         mkfs.erofs -z lz4hc,9 -b 4096 -T 1640995200 --mount-point="/$part" "$img" "$src/" \
