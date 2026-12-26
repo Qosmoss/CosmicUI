@@ -16,4 +16,5 @@ PATCHES=(
     "vndk"
     "camera-fix"
     "product-overlays"
+    "adb"
 )
