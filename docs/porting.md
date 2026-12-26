@@ -31,6 +31,9 @@ Steps:
 
        ./build.sh a55 s23fe
 
+If you use docker images:
+      sudo podman run --rm -it --privileged --security-opt label=disable -v "$PWD:/work/CosmicUI" -w /work/CosmicUI ubuntu:latest bash
+
 It only downloads/unpacks a firmware if it isn't already in
 workspace/firmwares/, so re-running after a patch tweak is fast. Rebuilt
 partition images land in workspace/output/super/, loose images in

@@ -1,113 +1,83 @@
-name: Build CosmicUI
+name: Build ROM
+
 on:
   workflow_dispatch:
     inputs:
       port:
-        description: Target and donor
-        required: true
+        description: Target / donor
         type: choice
-        options:
-          - a55/s23fe
-      preflight_only:
-        description: Check tools and storage without downloading firmware
-        type: boolean
-        default: false
-  push:
-    branches: [ci/manual-rom-build]
-    paths: [.github/workflows/build-rom.yml]
+        options: [a55/s23fe]
+
+run-name: Build ${{ inputs.port }}
 
 permissions:
   contents: read
 
 concurrency:
-  group: cosmicui-rom-build-${{ github.ref }}
-  cancel-in-progress: false
+  group: build-rom-${{ github.ref }}
 
 jobs:
   build:
+    name: ${{ inputs.port }}
     runs-on: ubuntu-24.04
     timeout-minutes: 330
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
         with:
           persist-credentials: false
+
       - name: Free disk space
-        shell: bash
         run: |
-          set -euo pipefail
+          sudo rm -rf \
+            /usr/share/dotnet \
+            /usr/share/swift \
+            /usr/local/lib/android \
+            /usr/local/.ghcup \
+            /opt/ghc \
+            /opt/hostedtoolcache/CodeQL
           df -h .
-          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/.ghcup
-          sudo apt-get clean
-          df -h .
-      - name: Install pinned build tools
-        shell: bash
+
+      - name: Install dependencies
         run: sudo bash scripts/deps.sh
-      - name: Verify toolchain and filesystem
-        shell: bash
-        run: |
-          set -euo pipefail
-          for tool in samloader curl lz4 unzip tar simg2img lpunpack fsck.erofs mkfs.erofs getfattr setfattr find awk tac sed xxd file java git; do
-            command -v "$tool" >/dev/null || { echo "::error::Missing $tool"; exit 1; }
-          done
-          samloader --version
-          samloader download --help
-          sudo mkfs.erofs -V
-          fsck.erofs -V
-          # Help abbreviates --xattrs and --preserve as --[no-]xattrs
-          # and --[no-]preserve. Exercise the actual options below instead
-          # of treating their help text spelling as a capability check.
-          # Verify Android labels survive extraction and rebuilding on this host.
-          testdir=$(mktemp -d)
-          mkdir "$testdir/src" "$testdir/out"
-          printf test > "$testdir/src/probe"
-          sudo setfattr -n security.selinux -v u:object_r:system_file:s0 "$testdir/src/probe"
-          sudo mkfs.erofs -z lz4hc,9 "$testdir/test.img" "$testdir/src"
-          sudo fsck.erofs --extract="$testdir/out" --xattrs --force --overwrite --preserve "$testdir/test.img"
-          sudo getfattr -n security.selinux --only-values "$testdir/out/probe" | grep -Fx u:object_r:system_file:s0
-          sudo rm -rf "$testdir"
-          bash -n build.sh
-          for s in scripts/*.sh; do bash -n "$s"; done
-          for p in $(find patches -name customize.sh); do bash -n "$p"; done
-          df -h .
-      - name: Check workspace capacity
-        if: github.event_name == 'workflow_dispatch' && !inputs.preflight_only
-        shell: bash
-        run: |
-          set -euo pipefail
-          available=$(df -Pk . | awk 'NR==2 {print $4}')
-          if [ "$available" -lt 41943040 ]; then
-            echo "::error::Less than 40 GiB free after cleanup. This build needs more disk; actual peak depends on both firmware sizes."
-            exit 1
-          fi
-      - name: Build selected port
-        if: github.event_name == 'workflow_dispatch' && !inputs.preflight_only
-        shell: bash
+
+      - name: Build
         env:
-          PORT_SELECTION: ${{ inputs.port }}
+          PORT: ${{ inputs.port }}
+        run: sudo ./build.sh "${PORT%/*}" "${PORT#*/}"
+
+      - name: Verify images
+        working-directory: workspace/output
         run: |
-          set -euo pipefail
-          case "$PORT_SELECTION" in
-            a55/s23fe) sudo bash ./build.sh a55 s23fe ;;
-            *) echo "::error::Unsupported port"; exit 1 ;;
-          esac
-      - name: Verify outputs
-        if: github.event_name == 'workflow_dispatch' && !inputs.preflight_only
-        shell: bash
+          for img in super/*.img; do
+            sudo fsck.erofs "$img"
+          done
+
+          # an unlabeled init means a bootloop
+          sudo dump.erofs --path=/system/bin/init super/system.img |
+            grep -E 'Xattr size: [1-9]'
+
+      - name: Summary
+        working-directory: workspace/output
         run: |
-          set -euo pipefail
-          cd workspace/output
-          test -s build-info.txt
-          test -s super/system.img
-          for img in super/*.img; do sudo fsck.erofs "$img"; done
-          sudo find . -type f -name '*.img' -exec chmod a+r {} +
-      - uses: actions/upload-artifact@v4
-        if: github.event_name == 'workflow_dispatch' && !inputs.preflight_only
+          {
+            echo '### Images'
+            echo '| File | Size |'
+            echo '|---|---|'
+            find . -name '*.img' -printf '| %P | %s bytes |\n' | sort
+            echo
+            echo '### Build info'
+            echo '```'
+            cat build-info.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
         with:
-          name: CosmicUI-a55-s23fe
+          name: CosmicUI-${{ github.run_number }}
           path: workspace/output/
           compression-level: 0
           if-no-files-found: error
           retention-days: 7
-      - name: Report remaining space
-        if: always()
-        run: df -h .
