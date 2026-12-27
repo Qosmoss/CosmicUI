@@ -7,7 +7,7 @@ APKTOOL_URL="https://github.com/iBotPeaches/Apktool/releases/download/v2.11.1/ap
 SIGNER_URL="https://github.com/patrickfav/uber-apk-signer/releases/download/v1.3.0/uber-apk-signer-1.3.0.jar"
 APKTOOL_JAR="$ROOT_DIR/tools/apktool.jar"
 APK_SIGNER_JAR="$ROOT_DIR/tools/uber-apk-signer.jar"
-SAMLOADER="/usr/local/bin/samloader"
+SAMLOADER="$ROOT_DIR/tools/samloader"
 
 APT_PKGS=(curl git lz4 unzip tar gawk sed findutils coreutils attr xxd file
     default-jdk-headless android-sdk-libsparse-utils liblz4-1 liblzma5
@@ -31,11 +31,12 @@ install_deps() {
     apt-get update
     apt-get install -y --no-install-recommends "${APT_PKGS[@]}"
     local need_sam=""
-    command -v samloader >/dev/null 2>&1 || need_sam=1
+    [ -x "$SAMLOADER" ] || need_sam=1
     if [ -n "$need_sam" ]; then
         info "installing samloader"
         download "$SAMLOADER_URL" "./samloader.zip"
-        unzip -q "./samloader.zip" -d "$SAMLOADER"
+        unzip -q "./samloader.zip" -d "$ROOT_DIR/tools"
+        chmod +x "$SAMLOADER"
         rm -rf ./samloader.zip
     fi
     hash -r
