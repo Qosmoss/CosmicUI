@@ -48,7 +48,7 @@ apk_build() {
         || { rm -f "$tmp"; die "apk: could not build $dir"; }
 
     info "signing ${out##*/}"
-    _apk_java -jar "$APK_SIGNER_JAR" -a "$tmp" --allowResign --overwrite \
+    _apk_java -jar "$APK_SIGNER_JAR" -a "$tmp" --allowResign --overwrite --skipZipAlign\
         || { rm -f "$tmp"; die "apk: could not sign $out"; }
 
     mv -f "$tmp" "$out"
