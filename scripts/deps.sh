@@ -12,7 +12,7 @@ SAMLOADER="$ROOT_DIR/tools/samloader"
 
 APT_PKGS=(curl git lz4 unzip tar gawk sed findutils coreutils attr xxd file
     default-jdk-headless android-sdk-libsparse-utils liblz4-1 liblzma5
-    libdeflate0 libselinux1 libuuid1 libzstd1 erofs-utils)
+    libdeflate0 libselinux1 libuuid1 libzstd1 erofs-utils android-sdk-libsparse-utils)
 
 # true if mkfs.erofs and fsck.erofs exist and are at least 1.8
 _erofs_ok() {
