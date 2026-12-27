@@ -39,6 +39,15 @@ jobs:
             /opt/hostedtoolcache/CodeQL
           df -h .
 
+      - name: Install erofs-utils
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fLsS --retry 4 -o erofs.deb \
+            https://deb.debian.org/debian/pool/main/e/erofs-utils/erofs-utils_1.8.6-1_amd64.deb
+          echo '81042b8c0c3eb63699aa7d0763dceedc675a747d9f5cfebf914b4160233f411e  erofs.deb' |
+            sha256sum -c
+          dpkg-deb -x erofs.deb erofs
+          sudo install -m 755 erofs/usr/bin/{fsck,mkfs,dump}.erofs /usr/local/bin/
       - name: Install dependencies
         run: sudo bash scripts/deps.sh
 
