@@ -5,6 +5,7 @@
 SAMLOADER_URL="https://github.com/topjohnwu/samloader-rs/releases/download/2.2.0/samloader-v2.2.0-linux-x86_64.zip"
 APKTOOL_URL="https://github.com/iBotPeaches/Apktool/releases/download/v2.11.1/apktool_2.11.1.jar"
 SIGNER_URL="https://github.com/patrickfav/uber-apk-signer/releases/download/v1.3.0/uber-apk-signer-1.3.0.jar"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APKTOOL_JAR="$ROOT_DIR/tools/apktool.jar"
 APK_SIGNER_JAR="$ROOT_DIR/tools/uber-apk-signer.jar"
 SAMLOADER="$ROOT_DIR/tools/samloader"
@@ -35,7 +36,7 @@ install_deps() {
     if [ -n "$need_sam" ]; then
         info "installing samloader"
         download "$SAMLOADER_URL" "./samloader.zip"
-        unzip -q "./samloader.zip" -d "$ROOT_DIR/tools"
+        unzip -ojq "./samloader.zip" -d "$ROOT_DIR/tools"
         chmod +x "$SAMLOADER"
         rm -rf ./samloader.zip
     fi
