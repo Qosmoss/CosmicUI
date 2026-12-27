@@ -9,7 +9,7 @@ download_fw() {
     local ver="$VERSION"
     if [ -z "$ver" ]; then
         info "no pin, checking latest"
-        vver="$("$SAMLOADER" check-update -m "$MODEL" -r "$REGION" | tail -n1 | tr -d '\r')"
+        ver="$("$SAMLOADER" check-update -m "$MODEL" -r "$REGION" | tail -n1 | tr -d '\r')"
         [ -n "$ver" ] || die "could not resolve version for $MODEL/$REGION"
     fi
 
