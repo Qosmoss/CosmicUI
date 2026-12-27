@@ -12,8 +12,17 @@ TARGET="${1:-}"
 SOURCE="${2:-}"
 [ -n "$TARGET" ] && [ -n "$SOURCE" ] || usage
 
-# the whole build runs as root
-[ "$EUID" -eq 0 ] || { printf 'ERROR: run as root\n' >&2; exit 1; }
+# on the host: build the image, then run this same script inside it
+if [ -z "${IN_CONTAINER:-}" ]; then
+    engine="$(command -v docker || command -v podman)" \
+        || { echo 'ERROR: install docker or podman' >&2; exit 1; }
+    # rootless podman cannot write SELinux labels
+    [[ "$engine" != *podman ]] || [ "$EUID" -eq 0 ] \
+        || { echo 'ERROR: with podman, run as root' >&2; exit 1; }
+    "$engine" build -t cosmicui .
+    exec "$engine" run --rm --privileged --security-opt label=disable \
+        -v "$PWD:/work" cosmicui ./build.sh "$@"
+fi
 
 BASE_CFG="./target/$TARGET/$SOURCE.sh"
 TARGET_CFG="./target/$TARGET/config.sh"
@@ -23,14 +32,10 @@ TARGET_CFG="./target/$TARGET/config.sh"
 # load config, helpers, and pipeline stages
 source ./config.sh
 source ./scripts/common.sh
-source ./scripts/deps.sh
 source ./scripts/firmware.sh
 source ./scripts/apk.sh
 source ./scripts/patch.sh
 source ./scripts/repack_img.sh
-
-# check and install tools before starting any work
-install_deps
 
 info "1/4 donor ($SOURCE)"
 fetch_firmware "$BASE_CFG" "$SOURCE"

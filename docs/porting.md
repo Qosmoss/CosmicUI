@@ -3,12 +3,9 @@
 Pick a target device and a base (donor) firmware, stack your patches, and build.
 For writing patches see patching.md.
 
-Run the build as root (from a root shell). build.sh first checks dependencies
-and installs any that are missing (scripts/deps.sh). Auto-install needs apt and
-x86_64.
-
-apktool and Uber APK Signer are downloaded into `tools/` the first time an
-APK/JAR patch runs. Install a JDK if `java` is missing.
+The host needs only Docker or Podman (Linux, x86_64). build.sh builds the
+image from the Dockerfile and runs itself inside it. With Podman, run it as
+root: writing SELinux labels needs a rootful, privileged container.
 
 Steps:
 
@@ -31,8 +28,6 @@ Steps:
 
        ./build.sh a55 s23fe
 
-If you use docker images:
-      sudo podman run --rm -it --privileged --security-opt label=disable -v "$PWD:/work/CosmicUI" -w /work/CosmicUI ubuntu:latest bash
 
 It only downloads/unpacks a firmware if it isn't already in
 workspace/firmwares/, so re-running after a patch tweak is fast. Rebuilt

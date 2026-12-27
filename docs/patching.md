@@ -100,12 +100,11 @@ useful for labels like `vendor_fw_file` or `tee_file`.
 Prefer, in order: replace the file with the target's stock copy, change a
 prop, and only then patch compiled code.
 
-The tools live in `tools/` (gitignored) and are downloaded the first time a
-patch needs them. Versions and URLs are at the top of `scripts/apk.sh`.
+The tools are part of the container image (see `Dockerfile`).
 
 Decode a file into a scratch tree:
 
-    java -jar tools/apktool.jar d -f -o /tmp/dec \
+    java -jar "$APKTOOL_JAR" d -f -o /tmp/dec \
         workspace/port/rootfs/system/system/framework/services.jar
 
 The decoded tree has `smali/`, `smali_classes2/`, `res/`, and

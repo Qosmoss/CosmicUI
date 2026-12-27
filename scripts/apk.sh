@@ -2,9 +2,7 @@
 # APK/JAR tooling for patches.
 #
 # apktool decodes a compiled APK/JAR into smali/resources and rebuilds it.
-# Uber APK Signer aligns and signs rebuilt APKs. Both are downloaded into
-# tools/ on first use. To bump a version, change the URL below and delete the
-# old jar.
+# Uber APK Signer aligns and signs rebuilt APKs. Both come from the Dockerfile.
 #
 # Patch scripts call:
 #   apk_decode <apk> <out-dir>
