@@ -1,7 +1,6 @@
-# donor base + the patch list for this port
 MODEL="SM-S711B"
 REGION="EUX"
-VERSION=""
+VERSION="S711BXXSLGZL2/S711BOXMLGZL2/S711BXXSLGZL2/S711BXXSLGZL2"
 PATCHES=(
     "vendor-replacement"
     "a55/unify-vendor"
