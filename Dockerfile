@@ -1,10 +1,13 @@
 # every build dependency lives here
-FROM alpine:3.23
+FROM docker.io/library/alpine:edge
 
 # deps
 RUN apk add --no-cache android-tools attr bash ca-certificates coreutils curl \
     erofs-utils file findutils gawk git grep lz4 openjdk21-jre-headless sed \
     tar unzip xxd
+# a musl zipalign; the one bundled with uber-apk-signer needs glibc
+RUN apk add --no-cache \
+    --repository=https://dl-cdn.alpinelinux.org/alpine/edge/testing android-build-tools
 
 ENV APKTOOL_JAR=/opt/apktool.jar \
     APK_SIGNER_JAR=/opt/uber-apk-signer.jar
