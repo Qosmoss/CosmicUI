@@ -1,4 +1,3 @@
-#!/bin/bash
 # Rebuild the framework RRO with this target's overlay resources.
 #
 # The donor's auto-generated framework RRO is decoded, its res/ is replaced

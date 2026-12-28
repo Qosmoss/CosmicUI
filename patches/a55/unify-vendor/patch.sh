@@ -1,5 +1,3 @@
-#!/bin/bash
-
 # Unify the A55 vendor partition for SM-A556B and SM-A556E.
 #
 # Follows the LineageOS a55x vendor layout (reference tree: lineageos-vendor/).
@@ -50,9 +48,6 @@ cp -a "$E_SRC/tee/." "$FW_DIR/tee/$E_BOOTLOADER/"
 # Variant bind-mount rules.
 mkdir -p "$PORT_VENDOR/etc/init"
 cp -a "$PATCH_DIR/init.a55x.unify.rc" "$PORT_VENDOR/etc/init/init.a55x.unify.rc"
-
-# Drop the stock /vendor/tee entries; the files now live under /vendor/firmware/tee.
-sed -i '/^\/vendor\/tee\//d' "$PORT_METADATA/unified_config-vendor"
 
 # Allow init to bind-mount over the tee dir and the per-model firmware files.
 # Search/read on vendor_file_type is already granted by plat_sepolicy.

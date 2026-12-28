@@ -29,8 +29,9 @@ Steps:
        ./build.sh a55 s23fe
 
 
-It only downloads/unpacks a firmware if it isn't already in
-workspace/firmwares/, so re-running after a patch tweak is fast. Rebuilt
+Only unpacked/, rootfs/ and metadata/ are kept in workspace/firmwares/<name>/;
+if they exist, nothing is downloaded. Delete that directory to fetch new
+firmware, for example after changing VERSION. Rebuilt
 partition images land in workspace/output/super/, loose images in
 workspace/output/ — always from the target firmware, never the donor. Keep
 the target's boot/vendor_boot/init_boot/dtbo and the rebuilt partitions on

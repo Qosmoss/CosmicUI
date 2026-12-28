@@ -5,23 +5,6 @@ info() { printf '==> %s\n' "$*"; }
 warn() { printf 'WARNING: %s\n' "$*" >&2; }
 die()  { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 
-# stop if any tool is missing
-require_cmds() {
-    local miss=() c
-    for c in "$@"; do command -v "$c" >/dev/null 2>&1 || miss+=("$c"); done
-    [ ${#miss[@]} -eq 0 ] || die "missing tools: ${miss[*]}"
-}
-
-# point firmware vars at one node under workspace/firmwares/
-firmware_paths() {
-    NODE_DIR="$WORK_DIR/firmwares/$1"
-    FIRMWARE="$NODE_DIR/downloads/firmware.zip"
-    UNPACKED="$NODE_DIR/unpacked"
-    EXTRACTED="$NODE_DIR/extracted"
-    ROOTFS="$NODE_DIR/rootfs"
-    METADATA="$NODE_DIR/metadata"
-}
-
 # merge extra metadata into port config; on duplicate paths, last line wins
 merge_metadata() {
     local port="$1"; shift
