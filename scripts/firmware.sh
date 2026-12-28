@@ -51,14 +51,14 @@ split_super() {
 extract_rootfs() {
     split_super
     local tmp="$ROOTFS.tmp" img name
-    rm -rf "$tmp" "$METADATA" && mkdir -p "$tmp" "$METADATA"
+    rm -rf "$tmp" "$ROOTFS" "$METADATA" && mkdir -p "$tmp"
     for img in "$EXTRACTED"/*.img; do
         [ -s "$img" ] || continue
         name="$(basename "$img" .img)"
         info "extracting $name"
         fsck.erofs --extract="$tmp/$name" --xattrs --preserve "$img" >/dev/null
-        record_attrs "$tmp/$name" "$METADATA/unified_config-$name"
     done
+    record_attrs "$tmp" "$METADATA"
     mv "$tmp" "$ROOTFS"
     rm -r "$EXTRACTED"
 }
@@ -73,7 +73,7 @@ fetch_firmware() {
     ROOTFS="$NODE_DIR/rootfs"
     METADATA="$NODE_DIR/metadata"
 
-    if [ -d "$ROOTFS" ] && [ -d "$UNPACKED" ]; then
+    if [ -d "$ROOTFS" ] && [ -d "$UNPACKED" ] && [ -f "$METADATA" ]; then
         info "have $NODE_DIR"
     else
         extract_rootfs

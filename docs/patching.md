@@ -24,8 +24,9 @@ APK and JAR (see scripts/apk.sh):
 
 ## attributes
 
-A patch that adds files can ship `unified_config-<partition>` next to
-patch.sh, one line per path:
+A patch that adds files can ship a `metadata` file next to patch.sh, one line
+per path, for any partition:
+
 
     /vendor/etc/init/foo.rc|0|0|644|u:object_r:vendor_configs_file:s0|0x0
 

@@ -19,19 +19,19 @@ merge_metadata() {
     mv -f "$tmp" "$port"
 }
 
-# dump rel|uid|gid|mode|selinux|caps for every entry under $1 into $2
+# dump path|uid|gid|mode|selinux|caps of everything in rootfs $1 into file $2
 record_attrs() {
-    local out="$1" cfg="$2" pfx="${1%/*}"
+    local out="$1" cfg="$2"
     local num sel cap
     num="$(mktemp)"; sel="$(mktemp)"; cap="$(mktemp)"
 
     # -printf uses lstat so symlinks keep their own mode; getfattr exits
     # non-zero when an entry lacks the attribute, but still outputs valid data.
-    find "$out" -printf '%p|%U|%G|%m\n' > "$num"
+    find "$out" -mindepth 1 -printf '%p|%U|%G|%m\n' > "$num"
     getfattr -R -n security.selinux    -h --absolute-names "$out" > "$sel" 2>/dev/null || true
     getfattr -R -n security.capability -e hex -h --absolute-names "$out" > "$cap" 2>/dev/null || true
 
-    awk -v PFX="$pfx" '
+    awk -v PFX="$out" '
       /^# file: /              { cur = substr($0, 9); next }
       /^security\.selinux="/   { gsub(/^security\.selinux="|"/, ""); sel[cur] = $0; next }
       /^security\.capability=/ { cap[cur] = substr($0, index($0, "=") + 1); next }
@@ -47,7 +47,7 @@ record_attrs() {
     rm -f "$num" "$sel" "$cap"
 }
 
-# apply unified_config attributes to the port tree before mkfs.erofs
+# apply metadata attributes to the port tree before mkfs.erofs
 apply_attrs() {
     local cfg="$1" rel uid gid mode ctx caps path cap_hex
     while IFS='|' read -r rel uid gid mode ctx caps; do
