@@ -1,7 +1,7 @@
 #!/bin/bash
 # global config; build.sh sources this. data only — helpers live in common.sh.
 ROM_NAME="CosmicUI"
-ROM_VERSION="1.3"
+ROM_VERSION="2.0"
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WORK_DIR="$ROOT_DIR/workspace"
 OUTPUT="$WORK_DIR/output"
