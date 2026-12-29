@@ -1,0 +1,15 @@
+MODEL="SM-S721B"
+REGION="EUX"
+VERSION="S721BXXSHEZL2/S721BOXMHEZL2/S721BXXSHEZL2/S721BXXSHEZL2"
+PATCHES=(
+    "vendor-replacement"
+    "a55/unify-vendor"
+    "selinux-mappings"
+    "vbmeta-patch"
+    "rom-branding"
+    "vintf"
+    "vndk"
+    "camera-fix"
+    "product-overlays"
+    "adb"
+)
