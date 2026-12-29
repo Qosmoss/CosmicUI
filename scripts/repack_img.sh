@@ -21,10 +21,7 @@ repack_img() {
 
         local unlabeled
         unlabeled="$(getfattr -R -h -n security.selinux --absolute-names "$src" 2>&1 >/dev/null || true)"
-        [ -z "$unlabeled" ] || warn "unlabeled files in $part:"$'\n'"$(head -n5 <<< "$unlabeled")"
-        [ "$part" != system ] \
-            || getfattr -h -n security.selinux "$src/system/bin/init" >/dev/null 2>&1 \
-            || die "init has no SELinux label: delete workspace/firmwares/*/rootfs and use a privileged container"
+        [ -z "$unlabeled" ] || die "unlabeled files in $part:"$'\n'"$(head -n20 <<< "$unlabeled")"
 
         info "erofs [$part]"
         rm -f "$img"
